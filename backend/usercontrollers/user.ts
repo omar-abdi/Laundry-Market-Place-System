@@ -66,7 +66,7 @@ export const loginUser = async (req: Request, res: Response) => {
     }
 
     res.status(200).json({
-        token: generateToken(user._id.toString()),
+        token:generateToken(user._id.toString() , res),
         user: {
             Name: user.Name,    
             email: user.email,
