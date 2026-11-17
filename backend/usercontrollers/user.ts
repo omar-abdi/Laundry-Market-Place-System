@@ -79,7 +79,7 @@ export const loginUser = async (req: Request, res: Response) => {
         console.error(error);
         res.status(500).json({ message: "Server error", error: error.message });
     }
-    
+
 }
 
 
@@ -88,6 +88,60 @@ export const logoutUser = (req: Request, res: Response) => {
     res.clearCookie("token");
     res.status(200).json({ message: "User logged out successfully" });
 }   
+
+
+export const getAllUsers = async (req: Request, res: Response) => {     
+
+const allUsers = await UserModel.find().select("-password");
+res.status(200).json({ users: allUsers });
+}
+
+
+
+export const deleteUser = async (req: Request, res: Response) => {
+    const { userId } = req.params;  
+
+    try {
+        const user = await UserModel.findById(userId);  
+
+        if (!user) {
+            return res.status(404).json({ message: "User not found" });
+        }   
+      const deletedUser = await UserModel.findByIdAndDelete(userId);
+        res.status(200).json({ message: "User deleted successfully", user: deletedUser });
+    } catch (error :any) {
+        console.error(error);
+        res.status(500).json({ message: "Server error", error: error.message });
+    }   
+}
+
+
+
+
+export const updateUser = async (req: Request, res: Response) => {
+    const { userId } = req.params;
+    const { Name, email, password  , isAdmin} = req.body; 
+
+    try {
+        const user = await UserModel.findById(userId);  
+
+        if (!user) {
+            return res.status(404).json({ message: "User not found" });
+        }
+
+       const updateUser = await UserModel.findByIdAndUpdate(
+            userId,
+            { Name, email, password, isAdmin },
+            { new: true }
+        );  
+     res.status(200).json({ message: "User updated successfully", user: updateUser });
+    }   catch (error :any) {
+        console.error(error);
+        res.status(500).json({ message: "Server error", error: error.message });
+    }   
+}
+
+
 
 
 
