@@ -1,9 +1,10 @@
 import {Router} from "express";
-import { registerUser } from "../usercontrollers/user.ts";
+import { loginUser, registerUser } from "../usercontrollers/user.ts";
 
 const router = Router();
 
 router.post("/register", registerUser);
+router.post("/login", loginUser);
 
 
 

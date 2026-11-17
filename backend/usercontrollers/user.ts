@@ -1,10 +1,12 @@
 import UserModel from "../userModels/user.ts";
 import bcrypt from "bcryptjs";  
 import type { Request, Response } from "express";
+import generateToken from "../utilats/token.ts";
+
 
 
   export const registerUser = async (req: Request, res: Response) => {
-    const { Name, email, password ,isAdmin } = req.body;
+    const { Name, email, password } = req.body;
     try{
          if (!Name || !email || !password) { 
 
@@ -28,7 +30,6 @@ import type { Request, Response } from "express";
             Name,
             email,
             password: hashedPassword,
-            isAdmin: isAdmin || false,
         });
 
         res.status(201).json({
@@ -47,3 +48,40 @@ import type { Request, Response } from "express";
     }
 
 }
+
+
+export const loginUser = async (req: Request, res: Response) => {
+    const { email, password } = req.body;   
+    try {
+        if (!email || !password) {
+            return res.status(400).json({ message: "Please provide all required fields" });
+        }
+    const user = await UserModel.findOne({ email });
+    if(!user) {
+        return res.status(400).json({ message: "Invalid email or password" });
+    }
+
+    if(!await bcrypt.compare(password, user.password)) {
+        return res.status(400).json({ message: "Invalid email or password" });
+    }
+
+    res.status(200).json({
+        token: generateToken(user._id.toString()),
+        user: {
+            Name: user.Name,    
+            email: user.email,
+            isAdmin: user.isAdmin,
+        },
+        message: "User logged in successfully"
+    });
+
+}catch (error :any) {
+        console.error(error);
+        res.status(500).json({ message: "Server error", error: error.message });
+    }
+
+}
+
+
+
+
