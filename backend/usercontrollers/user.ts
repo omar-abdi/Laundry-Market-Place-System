@@ -79,8 +79,15 @@ export const loginUser = async (req: Request, res: Response) => {
         console.error(error);
         res.status(500).json({ message: "Server error", error: error.message });
     }
-
+    
 }
+
+
+
+export const logoutUser = (req: Request, res: Response) => {
+    res.clearCookie("token");
+    res.status(200).json({ message: "User logged out successfully" });
+}   
 
 
 

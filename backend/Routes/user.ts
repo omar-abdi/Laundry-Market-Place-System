@@ -1,13 +1,14 @@
 import {Router} from "express";
-import { loginUser, registerUser } from "../usercontrollers/user.ts";
-import { getCurrentUser } from "../usercontrollers/auth.ts";
-import authMiddleware from "../Middleware/auth.ts";
+import { loginUser, registerUser ,logoutUser } from "../usercontrollers/user.ts";
+
+
 
 const router = Router();
 
 router.post("/register", registerUser);
 router.post("/login", loginUser);
-router.get("/me", authMiddleware, getCurrentUser);
+
+router.post("/logout", logoutUser);
 
 
 
