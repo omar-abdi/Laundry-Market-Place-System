@@ -1,9 +1,11 @@
 import express from "express"
 import dotenv from "dotenv"
 import dbConnect from "./config/connection.ts"
+import userRoutes from "./Routes/user.ts"
 dotenv.config()
 const app = express()
-
+app.use(express.json())
+app.use("/api/users", userRoutes)
 
 const PORT = process.env.PORT || 8000
 

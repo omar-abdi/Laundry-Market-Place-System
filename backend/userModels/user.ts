@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 
 
 type User = {
-    name: string;
+    Name: string;
     email: string;
     password: string;
     isAdmin: boolean;
@@ -10,7 +10,7 @@ type User = {
 
 
 const userSchema = new mongoose.Schema<User>({
-    name: {
+    Name: {
         type: String,    
         required: true,
     },
@@ -25,7 +25,7 @@ const userSchema = new mongoose.Schema<User>({
     },
     isAdmin: {
         type: Boolean,
-        required: true,
+      
         default: false, 
     },
 }, {
