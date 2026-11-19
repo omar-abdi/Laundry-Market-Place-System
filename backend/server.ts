@@ -3,9 +3,11 @@ import dotenv from "dotenv"
 import dbConnect from "./config/connection.ts"
 import userRoutes from "./Routes/user.ts"
 import authRoutes from "./Routes/auth.ts"
+import cookieParser from "cookie-parser";
 dotenv.config()
 const app = express()
 app.use(express.json())
+app.use(cookieParser())
 app.use("/api/users", userRoutes)
 app.use("/api/auth", authRoutes)
 

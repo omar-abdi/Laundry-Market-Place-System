@@ -123,7 +123,8 @@ export const updateUser = async (req: Request, res: Response) => {
     const { Name, email, password  , isAdmin} = req.body; 
 
     try {
-        const user = await UserModel.findById(userId);  
+        const user = await UserModel.findById(userId); 
+       
 
         if (!user) {
             return res.status(404).json({ message: "User not found" });
