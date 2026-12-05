@@ -1,149 +1,210 @@
+
 import UserModel from "../userModels/user.ts";
-import bcrypt from "bcryptjs";  
+import bcrypt from "bcryptjs";
 import type { Request, Response } from "express";
 import generateToken from "../utilats/token.ts";
 
+// Register User
+export const registerUser = async (req: Request, res: Response) => {
+  const { Name, email, password } = req.body;
 
-
-  export const registerUser = async (req: Request, res: Response) => {
-    const { Name, email, password } = req.body;
-    try{
-         if (!Name || !email || !password) { 
-
-         res.status(400).json({ message: "Please provide all required fields" });
-         } 
-        const existingUser = await UserModel.findOne({ email });
-        if (existingUser) {
-            return res.status(400).json({ message: "User already exists" });
-        }
-        if(password.length < 6){
-            return res.status(400).json({ message: "Password must be at least 6 characters long" });
-        }  
-        if(!/^[A-Z]/.test(Name)){
-            return res.status(400).json({ message: "Name must start with a capital letter" });
-        }  
-        if(email.indexOf('@') === -1 || email.indexOf('.') === -1){
-            return res.status(400).json({ message: "Invalid email format" });
-        }
-        const hashedPassword = await bcrypt.hash(password, 10);
-        const user = await UserModel.create({
-            Name,
-            email,
-            password: hashedPassword,
-        });
-
-        res.status(201).json({
-            
-            user:{
-             
-                Name: user.Name,
-                email: user.email,
-                isAdmin: user.isAdmin,  
-            },
-            message: "User registered successfully" });  
-
-}catch (error :any) {
-        console.error(error );
-        res.status(500).json({ message: "Server error" , error: error.message});
+  try {
+    if (!Name || !email || !password) {
+      return res.status(400).json({
+        message: "Please provide all required fields",
+      });
     }
 
-}
+    const normalizedEmail = String(email).trim().toLowerCase();
 
-
-export const loginUser = async (req: Request, res: Response) => {
-    const { email, password } = req.body;   
-    try {
-        if (!email || !password) {
-            return res.status(400).json({ message: "Please provide all required fields" });
-        }
-    const user = await UserModel.findOne({ email });
-    if(!user) {
-        return res.status(400).json({ message: "Invalid email or password" });
-    }
-
-    if(!await bcrypt.compare(password, user.password)) {
-        return res.status(400).json({ message: "Invalid email or password" });
-    }
-
-    res.status(200).json({
-        token:generateToken(user._id.toString() , res),
-        user: {
-            Name: user.Name,    
-            email: user.email,
-            isAdmin: user.isAdmin,
-        },
-        message: "User logged in successfully"
+    const existingUser = await UserModel.findOne({
+      email: normalizedEmail,
     });
 
-}catch (error :any) {
-        console.error(error);
-        res.status(500).json({ message: "Server error", error: error.message });
+    if (existingUser) {
+      return res.status(400).json({
+        message: "User already exists",
+      });
     }
 
-}
+    if (password.length < 6) {
+      return res.status(400).json({
+        message: "Password must be at least 6 characters long",
+      });
+    }
 
+    if (!/^[A-Z]/.test(Name)) {
+      return res.status(400).json({
+        message: "Name must start with a capital letter",
+      });
+    }
 
+    if (email.indexOf("@") === -1 || email.indexOf(".") === -1) {
+      return res.status(400).json({
+        message: "Invalid email format",
+      });
+    }
 
-export const logoutUser = (req: Request, res: Response) => {
-    res.clearCookie("token");
-    res.status(200).json({ message: "User logged out successfully" });
-}   
+    const hashedPassword = await bcrypt.hash(password, 10);
 
+    const user = await UserModel.create({
+      Name,
+      email: normalizedEmail,
+      password: hashedPassword,
+    });
 
-export const getAllUsers = async (req: Request, res: Response) => {     
+    res.status(201).json({
+      user: {
+        Name: user.Name,
+        email: user.email,
+        isAdmin: user.isAdmin,
+      },
+      message: "User registered successfully",
+    });
 
-const allUsers = await UserModel.find().select("-password");
-res.status(200).json({ users: allUsers });
-}
+  } catch (error: any) {
+    console.error(error);
+    res.status(500).json({
+      message: "Server error",
+      error: error.message,
+    });
+  }
+};
 
+// Login User
+export const loginUser = async (req: Request, res: Response) => {
 
-
-export const deleteUser = async (req: Request, res: Response) => {
-    const { userId } = req.params;  
+    const { email, password } = req.body;
 
     try {
-        const user = await UserModel.findById(userId);  
+      if (!email || !password) {
+        return res.status(400).json({
+          message: "Please provide both email and password",
+        });
+      }
 
-        if (!user) {
-            return res.status(404).json({ message: "User not found" });
-        }   
-      const deletedUser = await UserModel.findByIdAndDelete(userId);
-        res.status(200).json({ message: "User deleted successfully", user: deletedUser });
-    } catch (error :any) {
-        console.error(error);
-        res.status(500).json({ message: "Server error", error: error.message });
-    }   
-}
+      const user = await UserModel.findOne({ email: email})
+      if (!user) {
+        return res.status(401).json({
+          message: "user not found",
+        });
+      }
 
-
-
-
-export const updateUser = async (req: Request, res: Response) => {
-    const { userId } = req.params;
-    const { Name, email, password  , isAdmin} = req.body; 
-
-    try {
-        const user = await UserModel.findById(userId); 
-       
-
-        if (!user) {
-            return res.status(404).json({ message: "User not found" });
+        const isPasswordValid = await bcrypt.compare(password, user.password || "");
+        if (!isPasswordValid) {
+          return res.status(401).json({
+            message: "Invalid credentials",
+          });
         }
 
-       const updateUser = await UserModel.findByIdAndUpdate(
-            userId,
-            { Name, email, password, isAdmin },
-            { new: true }
-        );  
-     res.status(200).json({ message: "User updated successfully", user: updateUser });
-    }   catch (error :any) {
-        console.error(error);
-        res.status(500).json({ message: "Server error", error: error.message });
-    }   
+       const token = generateToken(user._id.toString(), res);
+
+res.json({
+  token,
+  user: {
+    Name: user.Name,
+    email: user.email,
+    isAdmin: user.isAdmin,
+  },
+  message: "User logged in successfully",
+});    
+
+}catch (error: any) { 
+    res.status(500).json({
+        message: "Server error",
+        error: error.message,
+      });     
+
 }
 
+}
 
+// Logout User
+export const logoutUser = (req: Request, res: Response) => {
+  res.clearCookie("token");
 
+  res.status(200).json({
+    message: "User logged out successfully",
+  });
+};
 
+// Get All Users
+export const getAllUsers = async (_req: Request, res: Response) => {
+  try {
+    const allUsers = await UserModel.find().select("-password");
 
+    res.status(200).json({
+      users: allUsers,
+    });
 
+  } catch (error: any) {
+    console.error(error);
+    res.status(500).json({
+      message: "Server error",
+      error: error.message,
+    });
+  }
+};
+
+// Delete User
+export const deleteUser = async (req: Request, res: Response) => {
+  const { userId } = req.params;
+
+  try {
+    const user = await UserModel.findById(userId);
+
+    if (!user) {
+      return res.status(404).json({
+        message: "User not found",
+      });
+    }
+
+    const deletedUser = await UserModel.findByIdAndDelete(userId);
+
+    res.status(200).json({
+      message: "User deleted successfully",
+      user: deletedUser,
+    });
+
+  } catch (error: any) {
+    console.error(error);
+    res.status(500).json({
+      message: "Server error",
+      error: error.message,
+    });
+  }
+};
+
+// Update User
+export const updateUser = async (req: Request, res: Response) => {
+  const { userId } = req.params;
+  const { Name, email, password, isAdmin } = req.body;
+
+  try {
+    const user = await UserModel.findById(userId);
+
+    if (!user) {
+      return res.status(404).json({
+        message: "User not found",
+      });
+    }
+
+    const updatedUser = await UserModel.findByIdAndUpdate(
+      userId,
+      { Name, email, password, isAdmin },
+      { new: true }
+    );
+
+    res.status(200).json({
+      message: "User updated successfully",
+      user: updatedUser,
+    });
+
+  } catch (error: any) {
+    console.error(error);
+    res.status(500).json({
+      message: "Server error",
+      error: error.message,
+    });
+  }
+};

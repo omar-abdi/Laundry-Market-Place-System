@@ -12,12 +12,14 @@ const onlyAdmin = async (
   }
 
   try {
-    const user = await UserModel.findById(req.userId).select("isAdmin");
+    const user = await UserModel.findById(req.userId).select(
+      "isAdmin role accountStatus",
+    );
     if (!user) {
       return res.status(401).json({ message: "User not found" });
     }
 
-    if (!user.isAdmin) {
+    if (!user.isAdmin || (user.role !== "admin" && user.role !== undefined)) {
       return res.status(403).json({ message: "Access denied. Admin only." });
     }
 

@@ -1,8 +1,11 @@
-import  {Router} from "express";
+import { Router } from "express";
 
-import { getCurrentUser, updateCurrentUser } from "../usercontrollers/auth.ts";
+import {
+
+  getCurrentUser,
+  updateCurrentUser,
+} from "../usercontrollers/auth.ts";
 import authMiddleware from "../Middleware/auth.ts";
-import { getAllUsers } from "../usercontrollers/user.ts";
 
 
 const router = Router();
