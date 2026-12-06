@@ -6,6 +6,7 @@ import onlyAdmin from "../security/adminroute.ts";
 
 const router = Router();
 
-router.post("/register", authMiddleware , onlyAdmin, registerLaundryWithOwner);    
+router.post("/register", authMiddleware , onlyAdmin, registerLaundryWithOwner); 
+   
 
 export default router;
