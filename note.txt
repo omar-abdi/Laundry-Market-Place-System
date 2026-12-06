@@ -1,0 +1,570 @@
+LAUNDRY MARKETPLACE SYSTEM
+Current Implementation Record
+Reviewed from the existing project source
+
+1. PROJECT OVERVIEW
+===================
+
+The Laundry Marketplace System is an Express and MongoDB backend for a platform that
+provides accounts, laundry listings, and laundry-owner records. The system is intended
+to support a platform administrator and laundry owners, but only the backend portion
+currently contains implemented source code.
+
+The implemented backend currently supports:
+- Customer/user registration and login.
+- JWT authentication stored in an HTTP-only cookie.
+- Current-user profile retrieval and update.
+- Administrator-only user listing.
+- Administrator-only owner-and-laundry registration.
+- Public-to-authenticated laundry listing and detail retrieval.
+- Administrator-only laundry updates.
+- MongoDB relationships from Laundry to Owner.
+
+The frontend folder is currently empty. There is no implemented React, Next.js, or
+other client application in the repository.
+
+
+2. TECHNOLOGY STACK
+===================
+
+Backend
+--------
+- Node.js
+- Express 5
+- TypeScript
+- Mongoose 9
+- MongoDB
+- bcryptjs for password hashing
+- jsonwebtoken for JWT generation and verification
+- cookie-parser for reading JWT cookies
+- dotenv for environment configuration
+- tsx for running TypeScript
+
+Backend package scripts
+-----------------------
+- The backend package has no development or production script.
+- The test script is a placeholder and does not run tests.
+- The project can be run using TypeScript tooling, but no start command is defined.
+
+Database
+--------
+- MongoDB Atlas is configured as an external MongoDB connection.
+- The application connects through mongoose in config/connection.ts.
+
+Environment configuration
+-------------------------
+- PORT: server listening port, with 8000 as the fallback.
+- MONGODB_RUL: MongoDB connection string.
+- JWT_SECRET: secret used to sign and verify JWTs.
+- NODE_ENV: controls whether the authentication cookie is marked secure.
+
+Note: The environment variable name is MONGODB_RUL (with RUL rather than URL).
+
+
+3. PROJECT STRUCTURE
+====================
+
+backend/
+--------
+Contains the entire implemented application.
+
+- server.ts
+  Initializes Express, environment variables, JSON parsing, cookie parsing, route
+  mounting, database connection, and HTTP server startup.
+
+- config/connection.ts
+  Opens the Mongoose connection using process.env.MONGODB_RUL.
+
+- Routes/
+  - user.ts: public registration, login, logout, and protected administrator user-list route.
+  - auth.ts: protected current-user read and update routes.
+
+- usercontrollers/
+  - user.ts: registration, login, logout, all-user retrieval, and standalone user update/delete controller functions.
+  - auth.ts: current authenticated-user retrieval and profile update.
+
+- userModels/
+  - user.ts: Mongoose User model.
+
+- Middleware/auth.ts
+  Reads the token cookie, verifies the JWT, and places req.userId on the request.
+
+- security/adminroute.ts
+  Loads the authenticated user and checks isAdmin before allowing administrator routes.
+
+- security/protectroute.ts
+  Contains a commented-out alternative route-protection implementation. It is not active.
+
+- utilats/token.ts
+  Signs a JWT, sets the HTTP-only token cookie, and returns the token string.
+
+- ownerRoutes/
+  - ownerroute.ts: mounts the administrator-only combined Owner and Laundry registration endpoint.
+
+- ownerModal/
+  - owner.ts: Mongoose Owner model.
+
+- laudryroutes/
+  - laundry.ts: laundry list, detail, and update routes.
+
+- laundrycontroler/
+  - laundry.ts: laundry CRUD controller functions and the combined Owner/Laundry transaction.
+
+- laundryModal/
+  - laundry.modal.ts: Mongoose Laundry model.
+
+- .env
+  Local environment values used to configure the server.
+
+- package.json
+  Backend dependencies and package scripts.
+
+- tsconfig.json
+  Strict TypeScript settings and NodeNext module configuration.
+
+frontend/
+---------
+The folder exists but contains no project files or implementation.
+
+node_modules/
+-------------
+Installed dependencies.
+
+
+4. DATABASE MODELS
+==================
+
+User
+----
+The User model stores:
+- Name: required, trimmed string.
+- email: required, unique, lowercased, trimmed string.
+- password: hashed password for normal accounts.
+- isAdmin: boolean, default false.
+- timestamps: createdAt and updatedAt.
+
+The TypeScript type also defines role, accountStatus, invitationTokenHash,
+invitationExpiresAt, and invitationAcceptedAt. These fields are not included in the
+Mongoose schema. As a result, role and accountStatus are not persisted by the current
+model and do not affect registration or login. The password-required function also
+references accountStatus even though the schema does not define that field.
+
+User registration creates a normal account with isAdmin left at its default false.
+The model is used for authentication and administrator authorization.
+
+Owner
+-----
+The Owner model stores:
+- ownerCode: required, unique, immutable generated code.
+- fullName: required string.
+- phone: required string.
+- email: optional unique sparse string.
+- gender: optional male or female.
+- address: required string.
+- city: required string.
+- country: required string, default Somalia.
+- status: active or inactive, default active.
+- timestamps.
+
+Owner records do not contain a direct reference to a User account. Combined
+registration creates an Owner record and independently creates a Laundry record.
+
+Laundry
+-------
+The Laundry model stores:
+- laundryName: required string.
+- ownerId: required MongoDB ObjectId reference to Owner.
+- phone: required string.
+- email: required string.
+- address: required string.
+- description: optional string.
+- avatar: optional string.
+- status: active or inactive, default active.
+- timestamps.
+
+Relationships
+-------------
+- Laundry.ownerId references Owner._id.
+- ownerId is immutable and indexed.
+- Owner and Laundry are separate MongoDB documents.
+- Owner and Laundry are not embedded inside one another.
+- There is no direct User-to-Owner or Owner-to-User relationship in the schema.
+
+
+5. AUTHENTICATION LOGIC
+=======================
+
+Registration
+------------
+POST /api/users/register accepts Name, email, and password.
+
+Validation implemented by the controller:
+- All three fields must be supplied.
+- Email is normalized with trim and lowercase.
+- Email must not already exist.
+- Password must be at least six characters.
+- Name must begin with a capital letter.
+- Email must contain @ and ".".
+
+The password is hashed with bcrypt using a cost factor of 10 before storage.
+The response returns Name, email, isAdmin, and a success message. The password is not
+returned.
+
+Login
+-----
+POST /api/users/login accepts email and password.
+
+The login flow:
+1. Checks that both values are supplied.
+2. Finds a user by the submitted email.
+3. Compares the submitted password with the stored bcrypt hash.
+4. On success, signs a JWT containing userId.
+5. Sets a cookie named token.
+6. Returns the token and a public subset of user fields in the JSON response.
+
+The JWT expires after 30 days. The cookie is HTTP-only, uses sameSite=strict, is secure
+in production, and has a 30-day maximum age.
+
+Logout
+------
+POST /api/users/logout clears the token cookie.
+
+Authentication middleware
+-------------------------
+GET and PUT /api/auth/me and protected laundry/user routes use authMiddleware.
+The middleware:
+- Reads req.cookies.token.
+- Rejects requests with no token using HTTP 401.
+- Requires JWT_SECRET.
+- Verifies the JWT.
+- Requires the payload to contain a string userId.
+- Sets req.userId and calls next().
+
+Current user
+------------
+GET /api/auth/me returns the authenticated user with password excluded.
+PUT /api/auth/me allows updating Name and email. It validates Name and email, trims
+Name, lowercases email, uses Mongoose validators, and excludes password from the
+response.
+
+
+6. OWNER & LAUNDRY REGISTRATION
+===============================
+
+POST /api/owners/register is the combined registration endpoint.
+
+Access
+------
+The endpoint requires authentication and onlyAdmin authorization.
+
+Request shape
+-------------
+{
+  "owner": {
+    "fullName",
+    "phone",
+    "email",
+    "gender",
+    "address",
+    "city",
+    "country"
+  },
+  "laundry": {
+    "laundryName",
+    "phone",
+    "email",
+    "address",
+    "description",
+    "avatar"
+  }
+}
+
+Required owner fields:
+- fullName
+- phone
+- address
+- city
+
+Required laundry fields:
+- laundryName
+- phone
+- email
+- address
+
+Transaction flow
+----------------
+1. mongoose.startSession() starts a MongoDB session.
+2. owner and laundry required fields are validated.
+3. A new ObjectId is generated for the Owner.
+4. Owner code is generated as OWN-<uppercase-object-id>.
+5. An Owner document is created and saved with the active MongoDB session.
+6. The Laundry ownerId is set to the new Owner document's _id.
+7. The Laundry document is saved with the same MongoDB session.
+8. session.withTransaction commits both documents together.
+9. If the transaction fails or throws, the MongoDB transaction rolls back.
+10. The session is ended in finally.
+
+Success returns HTTP 201 with the created owner and laundry documents.
+Validation errors return HTTP 400.
+Duplicate key errors return HTTP 409.
+Other errors return HTTP 500.
+
+
+7. CRUD OPERATIONS
+==================
+
+Implemented and mounted
+-----------------------
+Users
+- Create: POST /api/users/register.
+- Read current user: GET /api/auth/me.
+- Read all users: GET /api/users/all for authenticated administrators.
+- Update current profile: PUT /api/auth/me.
+
+Laundries
+- Read all: GET /api/laundries/all for authenticated users.
+- Read one: GET /api/laundries/:laundryId for authenticated users.
+- Update: PUT /api/laundries/:laundryId for authenticated administrators.
+- Combined create of Owner and Laundry: POST /api/owners/register for authenticated administrators.
+
+Owner
+- The combined endpoint creates an Owner. There are no standalone Owner read, update,
+  or delete routes.
+
+Delete
+------
+- A deleteUser controller exists, but no delete-user route is mounted.
+- A deleteLaundry controller exists, but no delete-laundry route is mounted.
+- The user update controller exists, but no route is mounted for updating a user by ID.
+- A standalone registerLaundry controller exists, but no route is mounted for it.
+
+These controller functions are code that can currently be called from future route
+definitions, but they are not exposed through the running Express application.
+
+
+8. POPULATE LOGIC
+=================
+
+Laundry records store ownerId as a Mongoose reference to the Owner model.
+
+- GET /api/laundries/all calls find().populate("ownerId").
+- GET /api/laundries/:laundryId calls findById(laundryId).populate("ownerId").
+
+Mongoose replaces ownerId in each returned Laundry result with the matching Owner
+document. This provides both laundry fields and owner details in the API response.
+No additional population options or selected fields are applied, so all fields in the
+Owner document are eligible to be populated.
+
+The Laundry update controller does not use populate because it returns the updated
+Laundry document directly.
+
+
+9. API ROUTES
+=============
+
+All endpoints are prefixed by /api.
+
+User and authentication routes
+------------------------------
+- POST /api/users/register
+  Register a normal user account.
+
+- POST /api/users/login
+  Validate credentials and create an authentication cookie/JWT.
+
+- POST /api/users/logout
+  Clear the token cookie.
+
+- GET /api/users/all
+  Return all users without password fields.
+  Requires authentication and administrator authorization.
+
+- GET /api/auth/me
+  Return the authenticated user's record without the password.
+
+- PUT /api/auth/me
+  Update the authenticated user's Name and email.
+
+Owner route
+-----------
+- POST /api/owners/register
+  Create Owner and Laundry together through a MongoDB transaction.
+  Requires authentication and administrator authorization.
+
+Laundry routes
+--------------
+- GET /api/laundries/all
+  Return laundries with populated owner information.
+  Requires authentication.
+
+- GET /api/laundries/:laundryId
+  Return one laundry with populated owner information.
+  Requires authentication and a valid MongoDB ObjectId.
+
+- PUT /api/laundries/:laundryId
+  Update a laundry.
+  Requires authentication and administrator authorization.
+
+
+10. AUTHORIZATION & SECURITY
+============================
+
+Authentication
+--------------
+- Protected routes use authMiddleware.
+- Tokens are read from an HTTP-only cookie.
+- The middleware verifies JWT_SECRET and the JWT signature.
+- Login returns a 30-day JWT.
+
+Authorization
+-------------
+- onlyAdmin is applied to all-user listing, combined registration, and laundry update.
+- onlyAdmin checks isAdmin and an existing database user by req.userId.
+- The role check in onlyAdmin is currently ineffective for normal admin behavior:
+  if !user.isAdmin or (user.role !== "admin" && user.role !== undefined), but role is
+  not persisted in the current schema. isAdmin remains the effective relevant check.
+- User profile routes are protected by authentication and operate on req.userId.
+- Laundry read routes require authentication.
+- No owner ownership check exists because no Owner-to-User relationship is implemented.
+
+Password protection
+-------------------
+- Passwords are bcrypt-hashed during registration.
+- Password fields are excluded or omitted from several response paths.
+- Login uses bcrypt.compare.
+
+Data and request handling
+-------------------------
+- Express JSON request size is limited to 100 KB.
+- Cookie parsing is enabled.
+- Combined registration validates required fields.
+- Laundry and Laundry profile updates use Mongoose runValidators.
+- ObjectId parameters are validated in laundry read/update/delete controller paths.
+
+Not active
+----------
+- security/protectroute.ts is entirely commented out and has no effect.
+- A JWT may also be returned in login JSON, while the normal middleware only reads it
+  from the cookie.
+
+Unimplemented security or authorization areas
+---------------------------------------------
+- No CSRF middleware.
+- No CORS configuration.
+- No rate limiting.
+- No password reset or email verification.
+- No refresh-token mechanism.
+- No explicit logout-token revocation.
+- No frontend request integration.
+
+
+11. COMPLETED FEATURES
+=====================
+
+The following features are implemented in source code:
+- Express server setup.
+- MongoDB Mongoose connection.
+- User, Owner, and Laundry schemas.
+- bcrypt password hashing.
+- Public registration and login.
+- JWT generation and cookie authentication.
+- Protected current-user retrieval.
+- Authenticated current-user profile update.
+- Logout cookie clearing.
+- Administrator-only all-user listing.
+- Administrator-only combined Owner and Laundry registration.
+- MongoDB transaction for Owner and Laundry creation.
+- Duplicate-key and validation handling for combined registration.
+- Laundry list and detail retrieval.
+- Laundry owner population.
+- Administrator-only laundry update.
+- ObjectId validation for laundry detail/update flows.
+- HTTP-only, same-site authentication cookie.
+
+Testing status
+--------------
+No test suite or test script is implemented. The package test command is placeholder
+text and exits with an error. Therefore, completed functionality means implemented in
+source, not verified by an existing automated test suite.
+
+
+12. PENDING FEATURES
+====================
+
+No frontend has been implemented. The frontend directory is empty.
+
+Backend features not mounted or absent:
+- Standalone Owner CRUD routes.
+- Delete route for users.
+- Update route for users by administrator or user ID.
+- Delete route for laundries.
+- Standalone Laundry create route.
+- Verification that owner and laundry creation is exposed with all desired permissions.
+- Frontend registration, login, logout, account, and marketplace interfaces.
+- Public or authenticated customer marketplace browsing UI.
+- Owner dashboard.
+- Platform-admin dashboard.
+- Laundry owner account linking to owner records.
+- Role selection and persisted role system.
+- Account-status and invitation workflow despite model-type fields suggesting it.
+- Password reset and forgotten-password workflow.
+- Email verification.
+- Customer booking or order system.
+- Laundry service and pricing management.
+- Appointment or scheduling system.
+- Payment processing.
+- Reviews or ratings.
+- Search and filtering.
+- File upload or storage for Laundry avatar.
+- Admin approval workflow for Laundry owner registration or activation.
+- Automated tests.
+- Development and production package scripts.
+
+Partially implemented:
+- Delete and update user functionality exists only as controller functions.
+- Delete Laundry and standalone Laundry registration exist only as controller functions.
+- protectRoute is only a comment and does not provide protection.
+- role/accountStatus/invitation fields are declared in the User TypeScript type but
+  not in the Mongoose schema.
+- Owner and Laundry registration is connected in a transaction, but there is no
+  corresponding User-to-Owner relationship.
+
+
+13. BUSINESS LOGIC
+==================
+
+Platform Admin perspective
+--------------------------
+The platform administrator is modeled as a User document with isAdmin set to true.
+The current implementation allows an authenticated administrator to:
+- View all registered users.
+- Register an Owner and Laundry together.
+- View all laundries and individual laundry records.
+- Update laundry information.
+
+In the combined registration flow, the admin supplies owner details and laundry details
+in one request. The system creates the two linked database records in a transaction,
+ensuring neither is committed without the other.
+
+The admin can also currently read users and update laundries. No admin dashboard or
+order-management interface exists in the repository.
+
+Laundry Owner perspective
+-------------------------
+There is no implemented owner login or Owner-to-User account linkage. A Laundry Owner
+cannot currently authenticate as an owner through the owner model or manage their
+laundry through dedicated owner routes.
+
+The owner data is stored in the Owner collection and linked to a Laundry by ownerId.
+Only an administrator can invoke the current combined registration endpoint, so the
+owner-registration workflow is currently an admin-managed operation.
+
+The Owner status and Laundry status fields support active/inactive values, but no route
+currently provides an owner dashboard or changes these statuses.
+
+Customer perspective
+--------------------
+Normal registration and login are implemented. Once authenticated, a customer can
+retrieve their profile and update Name/email, and can read the laundry list and detail
+if routes are called directly. There is no frontend and no booking, ordering, payment,
+or customer marketplace workflow in the current source.
