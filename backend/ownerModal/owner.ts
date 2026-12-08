@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 
 type Owner = {
   ownerCode: string;
+  userId: mongoose.Types.ObjectId;
   fullName: string;
   phone: string;
   email?: string;
@@ -15,6 +16,13 @@ type Owner = {
 
 const ownerSchema = new mongoose.Schema<Owner>(
   {
+    userId: {
+  type: mongoose.Schema.Types.ObjectId,
+  ref: "User",
+  required: true,
+  unique: true,
+  immutable: true,
+},
     ownerCode: {
       type: String,
       unique: true,
