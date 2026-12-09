@@ -52,7 +52,7 @@ export default function SignupPage() {
     });
 
     if (useUserStore.getState().user) {
-      router.push("/");
+      router.push("pages/login");
     }
   }
 
@@ -384,7 +384,7 @@ export default function SignupPage() {
           <p className="mt-8 text-center text-sm text-slate-500">
             Already have an account?{" "}
             <Link
-              href="/login"
+              href="/pages/login"
               className="font-semibold text-sky-600 transition hover:text-indigo-600"
             >
               Login

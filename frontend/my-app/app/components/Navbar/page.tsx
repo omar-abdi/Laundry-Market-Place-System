@@ -4,11 +4,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
-const navLinks = [
-  { name: "Home", href: "/" },
-  { name: "Find Laundries", href: "/laundries" },
-  { name: "Services", href: "/services" },
-];
+
 
 function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
@@ -33,23 +29,10 @@ function Navbar() {
           </div>
         </Link>
 
-        {/* Desktop Navigation */}
-        <div className="hidden items-center gap-8 md:flex">
-          {navLinks.map((link) => (
-            <Link
-              key={link.name}
-              href={link.href}
-              className="text-sm font-medium text-slate-600 transition hover:text-blue-600"
-            >
-              {link.name}
-            </Link>
-          ))}
-        </div>
-
-        {/* Desktop Buttons */}
+       
         <div className="hidden items-center gap-4 md:flex">
           <Link
-            href="/login"
+            href="/pages/login"
             className="text-sm font-semibold text-slate-700 transition hover:text-blue-600"
           >
             Login
@@ -107,20 +90,18 @@ function Navbar() {
       {isOpen && (
         <div className="border-t border-slate-200 bg-white px-5 py-5 md:hidden">
           <div className="flex flex-col gap-5">
-            {navLinks.map((link) => (
-              <Link
-                key={link.name}
-                href={link.href}
-                onClick={() => setIsOpen(false)}
-                className="font-medium text-slate-700 transition hover:text-blue-600"
-              >
-                {link.name}
-              </Link>
-            ))}
+         
 
             <div className="flex flex-col gap-3 border-t border-slate-100 pt-4">
               <Link
-                href="/login"
+                href="/pages/signup"
+                onClick={() => setIsOpen(false)}
+                className="font-semibold text-slate-700"
+              >
+                signup
+              </Link>
+              <Link
+                href="/pages/login"
                 onClick={() => setIsOpen(false)}
                 className="font-semibold text-slate-700"
               >

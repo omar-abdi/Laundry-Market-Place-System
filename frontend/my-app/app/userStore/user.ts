@@ -48,7 +48,11 @@ export const useUserStore = create<UserStore>((set) => ({
     set({ loading: true, error: null });
 
     try {
-      const response = await axios.post("/api/users/login", data);
+      const response = await axios.post(
+        "http://localhost:8000/api/users/login",
+        data,
+        { withCredentials: true }
+      );
 
       set({
         user: response.data.user,
