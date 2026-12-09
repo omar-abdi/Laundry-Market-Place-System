@@ -30,19 +30,17 @@ const userSchema = new mongoose.Schema<User>({
     },
     password: {
         type: String,
-        required: function (this: User) {
-            return this.accountStatus !== "pending_invitation";
-        },
+       required: true,
     },
     isAdmin: {
         type: Boolean,
       
         default: false, 
-    },
+    }
    
-}, {
+},{
     timestamps: true,
-});     
+});
 
 
 

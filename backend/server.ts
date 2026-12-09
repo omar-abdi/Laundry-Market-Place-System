@@ -1,5 +1,6 @@
 import express from "express"
 import dotenv from "dotenv"
+import cors from "cors"
 import dbConnect from "./config/connection.ts"
 import userRoutes from "./Routes/user.ts"
 import authRoutes from "./Routes/auth.ts"
@@ -8,6 +9,10 @@ import laundryRoutes from "./laudryroutes/laundry.ts"
 import ownerRoutes from "./ownerRoutes/ownerroute.ts"
 dotenv.config()
 const app = express()
+app.use(cors({
+  origin: "http://localhost:3000",
+  credentials: true,
+}));
 app.use(express.json({ limit: "100kb" }))
 app.use(cookieParser())
 app.use("/api/users", userRoutes)

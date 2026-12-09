@@ -6,16 +6,19 @@ import generateToken from "../utilats/token.ts";
 
 // Register User
 export const registerUser = async (req: Request, res: Response) => {
-  const { Name, email, password } = req.body;
+  const submittedName = req.body.Name ?? req.body.name;
+  const email = req.body.email;
+  const password = req.body.password;
+  const Name = typeof submittedName === "string" ? submittedName.trim() : "";
+  const normalizedEmail =
+    typeof email === "string" ? email.trim().toLowerCase() : "";
 
   try {
-    if (!Name || !email || !password) {
+    if (!Name || !normalizedEmail || typeof password !== "string" || !password) {
       return res.status(400).json({
         message: "Please provide all required fields",
       });
     }
-
-    const normalizedEmail = String(email).trim().toLowerCase();
 
     const existingUser = await UserModel.findOne({
       email: normalizedEmail,
@@ -39,7 +42,7 @@ export const registerUser = async (req: Request, res: Response) => {
       });
     }
 
-    if (email.indexOf("@") === -1 || email.indexOf(".") === -1) {
+    if (normalizedEmail.indexOf("@") === -1 || normalizedEmail.indexOf(".") === -1) {
       return res.status(400).json({
         message: "Invalid email format",
       });
