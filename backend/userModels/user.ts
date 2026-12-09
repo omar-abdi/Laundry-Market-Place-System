@@ -6,6 +6,7 @@ type User = {
     email: string;
     password?: string;
     isAdmin: boolean;
+    isActive: boolean;
     role: "customer" | "owner" | "admin";
     accountStatus: "active" | "pending_invitation";
     invitationTokenHash?: string;
@@ -31,6 +32,11 @@ const userSchema = new mongoose.Schema<User>({
     password: {
         type: String,
        required: true,
+    },
+    isActive: {
+        type: Boolean,
+        default: true 
+       
     },
     isAdmin: {
         type: Boolean,

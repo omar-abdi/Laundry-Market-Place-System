@@ -3,10 +3,10 @@ import { create } from "zustand";
 import axios from "axios";
 
 type User = {
-  _id: string;
+  _id?: string;
   Name: string;
   email: string;
-  password : string
+  isAdmin: boolean;
 };
 
 type UserStore = {
@@ -20,20 +20,26 @@ type UserStore = {
 };
 
 export const useUserStore = create<UserStore>((set) => ({
-  user: null,
+  user: JSON.parse(
+    typeof window !== "undefined"
+      ? localStorage.getItem("user") || "null"
+      : "null"
+  ),
+
   loading: false,
   error: null,
 
+  // SIGNUP
   signup: async (data) => {
     set({ loading: true, error: null });
 
     try {
-      const response = await axios.post("http://localhost:8000/api/users/register", data);
+      await axios.post(
+        "http://localhost:8000/api/users/register",
+        data
+      );
 
-      set({
-        user: response.data.user,
-        loading: false,
-      });
+      set({ loading: false });
     } catch (error) {
       set({
         error: axios.isAxiosError(error)
@@ -44,6 +50,7 @@ export const useUserStore = create<UserStore>((set) => ({
     }
   },
 
+  // LOGIN
   login: async (data) => {
     set({ loading: true, error: null });
 
@@ -52,6 +59,11 @@ export const useUserStore = create<UserStore>((set) => ({
         "http://localhost:8000/api/users/login",
         data,
         { withCredentials: true }
+      );
+
+      localStorage.setItem(
+        "user",
+        JSON.stringify(response.data.user)
       );
 
       set({
@@ -68,11 +80,18 @@ export const useUserStore = create<UserStore>((set) => ({
     }
   },
 
+  // LOGOUT
   logout: async () => {
     set({ loading: true, error: null });
 
     try {
-      await axios.post("/api/users/logout");
+      await axios.post(
+        "http://localhost:8000/api/users/logout",
+        {},
+        { withCredentials: true }
+      );
+
+      localStorage.removeItem("user");
 
       set({
         user: null,
@@ -82,7 +101,7 @@ export const useUserStore = create<UserStore>((set) => ({
       set({
         error: axios.isAxiosError(error)
           ? error.response?.data?.message || "Logout failed"
-          : "Something went wrong",
+          : "Logout failed",
         loading: false,
       });
     }
