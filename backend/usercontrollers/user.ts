@@ -149,6 +149,27 @@ export const getAllUsers = async (_req: Request, res: Response) => {
   }
 };
 
+// Get User By ID
+export const getUserById = async (req: Request, res: Response) => {
+  try {
+    const user = await UserModel.findById(req.params.userId).select("-password");
+
+    if (!user) {
+      return res.status(404).json({
+        message: "User not found",
+      });
+    }
+
+    return res.status(200).json({ user });
+  } catch (error: any) {
+    console.error(error);
+    return res.status(500).json({
+      message: "Server error",
+      error: error.message,
+    });
+  }
+};
+
 // Delete User
 export const deleteUser = async (req: Request, res: Response) => {
   const { userId } = req.params;
