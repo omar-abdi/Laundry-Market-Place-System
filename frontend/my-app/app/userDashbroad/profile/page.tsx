@@ -1,0 +1,213 @@
+"use client";
+
+import axios from "axios";
+import { useEffect, useState } from "react";
+
+type UserProfile = {
+  Name: string;
+  email: string;
+  isAdmin: boolean;
+  isActive: boolean;
+};
+
+export default function ProfilePage() {
+  const [user, setUser] = useState<UserProfile | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+
+    const fetchProfile = async () => {
+      try {
+        const response = await axios.get<{ user: UserProfile }>(
+          "http://localhost:8000/api/auth/me",
+          { withCredentials: true }
+        );
+
+        if (active) {
+          setUser(response.data.user);
+        }
+      } catch (requestError) {
+        if (active) {
+          const message = axios.isAxiosError(requestError)
+            ? requestError.response?.data?.message
+            : null;
+
+          setError(
+            typeof message === "string"
+              ? message
+              : "Unable to load your profile. Please try again."
+          );
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    };
+
+    void fetchProfile();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const initial = user?.Name.trim().charAt(0).toUpperCase() || "U";
+
+  return (
+    <main className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-blue-50/70 px-4 py-8 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-4xl">
+        <header className="relative mb-7 overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950 px-6 py-8 text-white shadow-xl shadow-slate-900/10 sm:px-9 sm:py-10">
+          <div className="absolute -right-10 -top-20 h-64 w-64 rounded-full bg-blue-500/25 blur-3xl" />
+          <div className="absolute -bottom-28 right-1/3 h-56 w-56 rounded-full bg-indigo-500/20 blur-3xl" />
+          <div className="relative">
+            <p className="text-sm font-semibold uppercase tracking-[0.16em] text-blue-200">
+              Account
+            </p>
+            <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
+              My profile
+            </h1>
+            <p className="mt-3 max-w-xl text-sm leading-6 text-slate-300 sm:text-base">
+              View your account information and profile status.
+            </p>
+          </div>
+        </header>
+
+        {loading ? (
+          <section
+            className="rounded-3xl border border-slate-200 bg-white p-6 shadow-lg shadow-slate-900/[0.04] sm:p-8"
+            role="status"
+            aria-label="Loading profile"
+          >
+            <div className="flex animate-pulse items-center gap-5">
+              <div className="h-20 w-20 rounded-full bg-slate-100" />
+              <div className="flex-1 space-y-3">
+                <div className="h-5 w-48 rounded bg-slate-100" />
+                <div className="h-4 w-64 max-w-full rounded bg-slate-100" />
+              </div>
+            </div>
+            <div className="mt-8 grid animate-pulse gap-4 sm:grid-cols-2">
+              <div className="h-24 rounded-2xl bg-slate-100" />
+              <div className="h-24 rounded-2xl bg-slate-100" />
+              <div className="h-24 rounded-2xl bg-slate-100" />
+              <div className="h-24 rounded-2xl bg-slate-100" />
+            </div>
+          </section>
+        ) : error ? (
+          <section
+            className="rounded-3xl border border-rose-200 bg-white p-8 text-center shadow-lg shadow-slate-900/[0.04]"
+            role="alert"
+          >
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-50 text-rose-600">
+              <svg
+                className="h-7 w-7"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                aria-hidden="true"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M12 9v4m0 4h.01M10.3 3.9 1.8 18.5A1.7 1.7 0 0 0 3.3 21h17.4a1.7 1.7 0 0 0 1.5-2.5L13.7 3.9a2 2 0 0 0-3.4 0Z"
+                />
+              </svg>
+            </div>
+            <h2 className="mt-4 text-xl font-bold text-slate-900">
+              Profile unavailable
+            </h2>
+            <p className="mt-2 text-sm text-slate-500">{error}</p>
+          </section>
+        ) : user ? (
+          <section className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-lg shadow-slate-900/[0.05]">
+            <div className="flex flex-col gap-5 border-b border-slate-100 p-6 sm:flex-row sm:items-center sm:p-8">
+              <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 text-3xl font-bold text-white shadow-lg shadow-blue-600/20 ring-4 ring-blue-50">
+                {initial}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-blue-700">
+                  Your account
+                </p>
+                <h2 className="mt-1 break-words text-2xl font-bold text-slate-900">
+                  {user.Name}
+                </h2>
+                <p className="mt-1 break-all text-sm text-slate-500">
+                  {user.email}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2 sm:justify-end">
+                <span
+                  className={`rounded-full px-3 py-1.5 text-xs font-semibold ${
+                    user.isAdmin
+                      ? "bg-violet-50 text-violet-700 ring-1 ring-violet-200"
+                      : "bg-blue-50 text-blue-700 ring-1 ring-blue-200"
+                  }`}
+                >
+                  {user.isAdmin ? "Administrator" : "Customer"}
+                </span>
+                <span
+                  className={`rounded-full px-3 py-1.5 text-xs font-semibold ${
+                    user.isActive
+                      ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200"
+                      : "bg-slate-100 text-slate-600 ring-1 ring-slate-200"
+                  }`}
+                >
+                  {user.isActive ? "Active" : "Inactive"}
+                </span>
+              </div>
+            </div>
+
+            <div className="p-6 sm:p-8">
+              <div className="mb-5">
+                <h3 className="text-lg font-bold text-slate-900">
+                  Profile information
+                </h3>
+                <p className="mt-1 text-sm text-slate-500">
+                  Your account details associated with Laundry Marketplace.
+                </p>
+              </div>
+
+              <dl className="grid gap-4 sm:grid-cols-2">
+                <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-5">
+                  <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    Full name
+                  </dt>
+                  <dd className="mt-2 break-words font-semibold text-slate-900">
+                    {user.Name}
+                  </dd>
+                </div>
+                <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-5">
+                  <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    Email address
+                  </dt>
+                  <dd className="mt-2 break-all font-semibold text-slate-900">
+                    {user.email}
+                  </dd>
+                </div>
+                <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-5">
+                  <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    Account type
+                  </dt>
+                  <dd className="mt-2 font-semibold text-slate-900">
+                    {user.isAdmin ? "Administrator" : "Customer"}
+                  </dd>
+                </div>
+                <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-5">
+                  <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    Account status
+                  </dt>
+                  <dd className="mt-2 font-semibold text-slate-900">
+                    {user.isActive ? "Active" : "Inactive"}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </section>
+        ) : null}
+      </div>
+    </main>
+  );
+}
