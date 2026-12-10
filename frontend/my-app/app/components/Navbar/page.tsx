@@ -11,7 +11,7 @@ function Navbar() {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
 
-  if (pathname.startsWith("/userDashbroad")) {
+  if (pathname.startsWith("/userDashbraod")) {
     return null;
   }
 
