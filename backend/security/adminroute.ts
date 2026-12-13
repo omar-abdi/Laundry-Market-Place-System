@@ -19,11 +19,11 @@ const onlyAdmin = async (
       return res.status(401).json({ message: "User not found" });
     }
 
-    if (user.isActive === false || user.accountStatus === "pending_invitation") {
+    if (user.isActive === false ) {
       return res.status(403).json({ message: "Account is inactive" });
     }
 
-    if (!user.isAdmin && user.role !== "admin") {
+    if (!user.isAdmin ) {
       return res.status(403).json({ message: "Access denied. Admin only." });
     }
 
