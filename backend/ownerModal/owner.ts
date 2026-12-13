@@ -1,4 +1,3 @@
-
 import mongoose from "mongoose";
 
 type Owner = {
@@ -17,18 +16,18 @@ type Owner = {
 const ownerSchema = new mongoose.Schema<Owner>(
   {
     userId: {
-  type: mongoose.Schema.Types.ObjectId,
-  ref: "User",
-  required: true,
-  unique: true,
-  immutable: true,
-},
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+      unique: true,
+      immutable: true,
+    },
+
     ownerCode: {
       type: String,
-      unique: true,
       required: true,
-      trim: true,
-      immutable: true,
+      unique: true,
+     
     },
 
     fullName: {
@@ -81,7 +80,9 @@ const ownerSchema = new mongoose.Schema<Owner>(
       default: "active",
     },
   },
-  { timestamps: true }
+  {
+    timestamps: true,
+  }
 );
 
 const OwnerModel = mongoose.model<Owner>("Owner", ownerSchema);

@@ -1,4 +1,3 @@
-
 import mongoose from "mongoose";
 
 type Laundry = {
@@ -17,39 +16,44 @@ const laundrySchema = new mongoose.Schema<Laundry>(
     laundryName: {
       type: String,
       required: true,
+      trim: true,
     },
 
     ownerId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Owner",
       required: true,
+      unique: true,
       immutable: true,
-      index: true,
     },
 
     phone: {
       type: String,
       required: true,
+      trim: true,
     },
 
     email: {
       type: String,
       required: true,
+      lowercase: true,
+      trim: true,
     },
 
     address: {
       type: String,
       required: true,
+      trim: true,
     },
 
     description: {
       type: String,
-      required: false,
+      trim: true,
     },
 
     avatar: {
       type: String,
-      required: false,
+      trim: true,
     },
 
     status: {
@@ -58,7 +62,9 @@ const laundrySchema = new mongoose.Schema<Laundry>(
       default: "active",
     },
   },
-  { timestamps: true }
+  {
+    timestamps: true,
+  }
 );
 
 const LaundryModel = mongoose.model<Laundry>("Laundry", laundrySchema);

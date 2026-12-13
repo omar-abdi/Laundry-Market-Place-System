@@ -7,13 +7,46 @@ import OwnerModel from "../ownerModal/owner.ts";
 // Register Laundry
 export const registerLaundry = async (req: Request, res: Response) => {
   try {
-    const laundry = await LaundryModel.create(req.body);
+    const {
+      laundryName,
+      ownerId,
+      phone,
+      email,
+      address,
+      description,
+      avatar,
+      status,
+    } = req.body;
+
+    if (!mongoose.isValidObjectId(ownerId)) {
+      return res.status(400).json({ message: "Valid ownerId is required" });
+    }
+
+    const owner = await OwnerModel.findById(ownerId);
+    if (!owner) {
+      return res.status(404).json({ message: "Owner not found" });
+    }
+
+    const laundry = await LaundryModel.create({
+      laundryName,
+      ownerId: owner._id,
+      phone,
+      email,
+      address,
+      description,
+      avatar,
+      status,
+    });
 
     return res.status(201).json({
       message: "Laundry registered successfully",
-      laundry,
+      laundry: await laundry.populate("ownerId"),
     });
   } catch (error) {
+    if (error instanceof mongoose.Error.ValidationError) {
+      return res.status(400).json({ message: error.message });
+    }
+    console.error("Failed to register laundry:", error);
     return res.status(500).json({ message: "Server error" });
   }
 };

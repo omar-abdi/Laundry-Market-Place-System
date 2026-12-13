@@ -5,122 +5,130 @@ import type { Request, Response } from "express";
 import generateToken from "../utilats/token.ts";
 
 // Register User
+
 export const registerUser = async (req: Request, res: Response) => {
-  const submittedName = req.body.Name ?? req.body.name;
-  const email = req.body.email;
-  const password = req.body.password;
-  const Name = typeof submittedName === "string" ? submittedName.trim() : "";
-  const normalizedEmail =
-    typeof email === "string" ? email.trim().toLowerCase() : "";
+  const { username, email, password } = req.body;
 
   try {
-    if (!Name || !normalizedEmail || typeof password !== "string" || !password) {
+    // Check required fields
+    if (!username || !email || !password) {
       return res.status(400).json({
         message: "Please provide all required fields",
       });
     }
 
+    // Check existing user
     const existingUser = await UserModel.findOne({
-      email: normalizedEmail,
+      email: email.trim().toLowerCase(),
     });
 
     if (existingUser) {
       return res.status(400).json({
-        message: "User already exists",
+        message: "Email already exists",
       });
     }
 
+    // Check password length
     if (password.length < 6) {
       return res.status(400).json({
-        message: "Password must be at least 6 characters long",
+        message: "Password must be at least 6 characters",
       });
     }
 
-    if (!/^[A-Z]/.test(Name)) {
-      return res.status(400).json({
-        message: "Name must start with a capital letter",
-      });
-    }
-
-    if (normalizedEmail.indexOf("@") === -1 || normalizedEmail.indexOf(".") === -1) {
-      return res.status(400).json({
-        message: "Invalid email format",
-      });
-    }
-
+    // Hash password
     const hashedPassword = await bcrypt.hash(password, 10);
 
+    // Create user
     const user = await UserModel.create({
-      Name,
-      email: normalizedEmail,
+      username: username.trim(),
+      email: email.trim().toLowerCase(),
       password: hashedPassword,
     });
 
-    res.status(201).json({
+    return res.status(201).json({
+      message: "User registered successfully",
       user: {
-        Name: user.Name,
+        _id: user._id,
+        username: user.username,
         email: user.email,
         isAdmin: user.isAdmin,
+        isActive: user.isActive,
       },
-      message: "User registered successfully",
     });
 
   } catch (error: any) {
     console.error(error);
-    res.status(500).json({
+
+    return res.status(500).json({
       message: "Server error",
-      error: error.message,
     });
   }
 };
 
+
 // Login User
+
 export const loginUser = async (req: Request, res: Response) => {
+  const { email, password } = req.body;
 
-    const { email, password } = req.body;
+  try {
+    if (!email || !password) {
+      return res.status(400).json({
+        message: "Please provide both email and password",
+      });
+    }
 
-    try {
-      if (!email || !password) {
-        return res.status(400).json({
-          message: "Please provide both email and password",
-        });
-      }
+    const user = await UserModel.findOne({
+      email: email.trim().toLowerCase(),
+    }).select("+password");
 
-      const user = await UserModel.findOne({ email: email})
-      if (!user) {
-        return res.status(401).json({
-          message: "user not found",
-        });
-      }
+    if (!user) {
+      return res.status(401).json({
+        message: "Invalid credentials",
+      });
+    }
 
-        const isPasswordValid = await bcrypt.compare(password, user.password || "");
-        if (!isPasswordValid) {
-          return res.status(401).json({
-            message: "Invalid credentials",
-          });
-        }
+    if (!user.isActive) {
+      return res.status(403).json({
+        message: "Account is inactive",
+      });
+    }
 
-       const token = generateToken(user._id.toString(), res);
+    const isPasswordValid = await bcrypt.compare(
+      password,
+      user.password || ""
+    );
 
-res.json({
-  token,
-  user: {
-    Name: user.Name,
-    email: user.email,
-    isAdmin: user.isAdmin,
-  },
-  message: "User logged in successfully",
-});    
+    if (!isPasswordValid) {
+      return res.status(401).json({
+        message: "Invalid credentials",
+      });
+    }
 
-}catch (error: any) { 
-    res.status(500).json({
-        message: "Server error",
-        error: error.message,
-      });     
+    // Generate token - unchanged
+    const token = generateToken(user._id.toString(), res);
 
-}
+    return res.status(200).json({
+      token,
+      user: {
+        _id: user._id,
+        username: user.username,
+        email: user.email,
+        isAdmin: user.isAdmin,
+        isActive: user.isActive,
+      },
+      message: "User logged in successfully",
+    });
 
-}
+  } catch (error: any) {
+    console.error(error);
+
+    return res.status(500).json({
+      message: "Server error",
+    });
+  }
+};
+
 
 // Logout User
 export const logoutUser = (req: Request, res: Response) => {

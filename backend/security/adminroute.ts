@@ -13,13 +13,17 @@ const onlyAdmin = async (
 
   try {
     const user = await UserModel.findById(req.userId).select(
-      "isAdmin role accountStatus",
+      "isAdmin role accountStatus isActive",
     );
     if (!user) {
       return res.status(401).json({ message: "User not found" });
     }
 
-    if (!user.isAdmin || (user.role !== "admin" && user.role !== undefined)) {
+    if (user.isActive === false || user.accountStatus === "pending_invitation") {
+      return res.status(403).json({ message: "Account is inactive" });
+    }
+
+    if (!user.isAdmin && user.role !== "admin") {
       return res.status(403).json({ message: "Access denied. Admin only." });
     }
 
