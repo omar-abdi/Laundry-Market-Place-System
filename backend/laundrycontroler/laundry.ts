@@ -91,7 +91,6 @@ export const updateLaundry = async (req: Request, res: Response) => {
     if (!mongoose.isValidObjectId(laundryId)) {
       return res.status(400).json({ message: "Invalid Laundry ID" });
     }
-
     const laundry = await LaundryModel.findByIdAndUpdate(
       laundryId,
       req.body,
