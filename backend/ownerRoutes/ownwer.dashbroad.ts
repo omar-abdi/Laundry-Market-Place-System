@@ -1,10 +1,39 @@
-import {Router} from "express";
+import { Router, type NextFunction, type Request, type Response } from "express";
 import { getMyOwnerProfile, getMyLaundry  ,getOwnerDashboardSummary} from "../ownercontrollers/ownerDashboardController.ts";
 import authMiddleware from "../Middleware/auth.ts";
+import ownerModel from "../ownerModal/owner.ts";
 
 const router = Router();
 
-router.use(authMiddleware);
+const requireActiveOwner = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  if (!req.userId) {
+    res.status(401).json({ message: "Authentication required" });
+    return;
+  }
+
+  try {
+    const owner = await ownerModel.exists({
+      userId: req.userId,
+      status: "active",
+    });
+
+    if (!owner) {
+      res.status(403).json({ message: "Active owner access required" });
+      return;
+    }
+
+    next();
+  } catch (error) {
+    console.error("Owner dashboard authorization failed:", error);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
+router.use(authMiddleware, requireActiveOwner);
 router.get("/profile", getMyOwnerProfile);
 router.get("/laundry", getMyLaundry);
 router.get("/dashboard-summary", getOwnerDashboardSummary);

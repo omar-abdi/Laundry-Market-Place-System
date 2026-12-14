@@ -4,10 +4,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-
+import { useUserStore } from "../../userStore/user";
 
 
 function Navbar() {
+  const { user } = useUserStore();
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
 
@@ -37,12 +38,20 @@ function Navbar() {
 
        
         <div className="hidden items-center gap-4 md:flex">
-          <Link
-            href="/pages/login"
-            className="text-sm font-semibold text-slate-700 transition hover:text-blue-600"
-          >
-            Login
-          </Link>
+ {user ? (
+  user.username ? (
+    <span className="text-sm font-semibold text-slate-700">
+      {user.username}
+    </span>
+  ) : null
+) : (
+  <Link
+    href="/pages/login"
+    className="text-sm font-semibold text-slate-700 transition hover:text-blue-600"
+  >
+    Login
+  </Link>
+)}
 
           <Link
             href="/laundries"
@@ -105,14 +114,9 @@ function Navbar() {
                 className="font-semibold text-slate-700"
               >
                 signup
+
               </Link>
-              <Link
-                href="/pages/login"
-                onClick={() => setIsOpen(false)}
-                className="font-semibold text-slate-700"
-              >
-                Login
-              </Link>
+              
 
               <Link
                 href="/laundries"

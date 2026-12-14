@@ -4,7 +4,7 @@ import axios from "axios";
 
 type User = {
   _id?: string;
-  Name: string;
+  username: string;
   email: string;
   isAdmin: boolean;
 };

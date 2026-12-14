@@ -19,17 +19,23 @@ export default function LoginPage() {
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  event.preventDefault();
 
+  try {
     await login({
       email: formData.email.trim(),
       password: formData.password,
     });
 
-    if (useUserStore.getState().user) {
+    const user = useUserStore.getState().user;
+
+    if (user) {
       router.push("/");
     }
+  } catch (error) {
+    console.error("Login failed:", error);
   }
+}
 
   const inputClass =
     "h-12 w-full rounded-xl border border-slate-200 bg-slate-50/60 pl-11 pr-4 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-sky-500 focus:bg-white focus:ring-4 focus:ring-sky-100";

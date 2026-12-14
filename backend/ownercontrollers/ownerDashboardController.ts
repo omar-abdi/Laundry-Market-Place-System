@@ -18,7 +18,8 @@ export const getMyOwnerProfile = async (
 
     const owner = await ownerModel
       .findOne({ userId })
-      .select("-__v");
+      .select("-__v")
+      .populate("userId", "username email isActive createdAt");
 
     if (!owner) {
       return res.status(404).json({
