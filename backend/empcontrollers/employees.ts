@@ -63,13 +63,14 @@ export const registerEmployee = async (req: Request, res: Response) => {
       return res.status(403).json({ message: "Active owner access required" });
     }
 
-    const { fullName, phone, email, position } = req.body;
+    const { fullName, phone, email, position, salary } = req.body;
     if (
       typeof fullName !== "string" || !fullName.trim() ||
       typeof phone !== "string" || !phone.trim() ||
-      typeof position !== "string" || !position.trim()
+      typeof position !== "string" || !position.trim() ||
+      typeof salary !== "number" || !Number.isFinite(salary) || salary < 0
     ) {
-      return res.status(400).json({ message: "Name, phone, and position are required" });
+      return res.status(400).json({ message: "Name, phone, position, and a valid monthly salary are required" });
     }
 
     const normalizedEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
@@ -82,6 +83,7 @@ export const registerEmployee = async (req: Request, res: Response) => {
       fullName: fullName.trim(),
       phone: phone.trim(),
       position: position.trim(),
+      salary,
       ...(normalizedEmail ? { email: normalizedEmail } : {}),
     };
     const employee = await EmployeeModel.create(employeeData);

@@ -11,6 +11,7 @@ type Employee = {
   phone: string;
   email?: string;
   position: string;
+  salary?: number;
   status: "active" | "inactive";
 };
 
@@ -22,7 +23,7 @@ export default function EmployeesPage() {
 
   useEffect(() => {
     axios
-      .get("http://localhost:8000/api/owner-dashboard/employees", { withCredentials: true })
+      .get("http://localhost:8000/api/employees", { withCredentials: true })
       .then((response) => setEmployees(response.data.employees || []))
       .catch((requestError: unknown) => {
         setError(
@@ -40,7 +41,7 @@ export default function EmployeesPage() {
     setError("");
     setDeletingId(employee._id);
     try {
-      await axios.delete(`http://localhost:8000/api/owner-dashboard/employees/${employee._id}`, {
+      await axios.delete(`http://localhost:8000/api/employees/${employee._id}`, {
         withCredentials: true,
       });
       setEmployees((current) => current.filter((item) => item._id !== employee._id));
@@ -86,7 +87,7 @@ export default function EmployeesPage() {
               <div className="flex items-start gap-4">
                 <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-slate-50 text-sky-900"><UserRound className="h-6 w-6" /></span>
                 <div className="min-w-0 flex-1">
-                  <h2 className="truncate text-lg font-bold text-sky-900">{employee.fullName}</h2>
+                  <Link href={`/owner-dashboard/emplo/${employee._id}`} className="block truncate text-lg font-bold text-sky-900 hover:text-sky-700">{employee.fullName}</Link>
                   <p className="mt-1 text-sm text-slate-500">{employee.position}</p>
                 </div>
                 <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold capitalize text-emerald-700">{employee.status}</span>
@@ -94,6 +95,10 @@ export default function EmployeesPage() {
               <div className="mt-5 space-y-2 border-t border-slate-100 pt-4 text-sm text-slate-600">
                 <p className="flex items-center gap-2"><Phone className="h-4 w-4 text-sky-900" />{employee.phone}</p>
                 {employee.email && <p className="flex min-w-0 items-center gap-2"><Mail className="h-4 w-4 shrink-0 text-sky-900" /><span className="truncate">{employee.email}</span></p>}
+                <p className="flex items-center gap-2 font-semibold text-sky-900">
+                  <span className="flex h-4 w-4 items-center justify-center text-xs">$</span>
+                  {typeof employee.salary === "number" ? `${employee.salary.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} / month` : "Salary not set"}
+                </p>
               </div>
               <button
                 type="button"

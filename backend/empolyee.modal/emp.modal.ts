@@ -6,6 +6,7 @@ export type Employee = {
   phone: string;
   email?: string;
   position: string;
+  salary: number;
   status: "active" | "inactive";
 };
 
@@ -22,6 +23,7 @@ const employeeSchema = new mongoose.Schema<Employee>(
     phone: { type: String, required: true, trim: true, maxlength: 30 },
     email: { type: String, trim: true, lowercase: true, maxlength: 254 },
     position: { type: String, required: true, trim: true, maxlength: 80 },
+    salary: { type: Number, required: true, min: 0 },
     status: { type: String, enum: ["active", "inactive"], default: "active" },
   },
   { timestamps: true }

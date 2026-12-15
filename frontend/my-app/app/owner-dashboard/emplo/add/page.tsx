@@ -12,6 +12,7 @@ export default function AddEmployeePage() {
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [position, setPosition] = useState("");
+  const [salary, setSalary] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -22,8 +23,8 @@ export default function AddEmployeePage() {
 
     try {
       await axios.post(
-        "http://localhost:8000/api/owner-dashboard/employees",
-        { fullName, phone, email, position },
+        "http://localhost:8000/api/employees",
+        { fullName, phone, email, position, salary: Number(salary) },
         { withCredentials: true }
       );
       router.push("/owner-dashboard/emplo");
@@ -68,6 +69,10 @@ export default function AddEmployeePage() {
             <label className="text-sm font-semibold text-slate-700">
               Position <span className="text-red-600">*</span>
               <input className={fieldClass} value={position} onChange={(event) => setPosition(event.target.value)} maxLength={80} required placeholder="e.g. Laundry attendant" />
+            </label>
+            <label className="text-sm font-semibold text-slate-700">
+              Monthly salary (USD) <span className="text-red-600">*</span>
+              <input className={fieldClass} value={salary} onChange={(event) => setSalary(event.target.value)} type="number" min="0" step="0.01" inputMode="decimal" required placeholder="e.g. 250.00" />
             </label>
             <label className="text-sm font-semibold text-slate-700 sm:col-span-2">
               Email address <span className="font-normal text-slate-400">(optional)</span>
