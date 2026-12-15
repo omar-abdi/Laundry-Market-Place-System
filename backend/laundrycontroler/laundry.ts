@@ -54,7 +54,7 @@ export const registerLaundry = async (req: Request, res: Response) => {
 // Get All Laundries
 export const getAllLaundries = async (_req: Request, res: Response) => {
   try {
-    const laundries = await LaundryModel.find().populate("ownerId");
+    const laundries = await LaundryModel.find({ status: "active" }).select("laundryName phone email address description avatar status createdAt");
 
     return res.status(200).json({ laundries });
   } catch (error) {
@@ -71,7 +71,7 @@ export const getLaundryById = async (req: Request, res: Response) => {
       return res.status(400).json({ message: "Invalid Laundry ID" });
     }
 
-    const laundry = await LaundryModel.findById(laundryId).populate("ownerId");;
+    const laundry = await LaundryModel.findOne({ _id: laundryId, status: "active" }).select("laundryName phone email address description avatar status createdAt");
 
     if (!laundry) {
       return res.status(404).json({ message: "Laundry not found" });

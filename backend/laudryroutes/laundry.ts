@@ -10,8 +10,8 @@ import onlyAdmin from "../security/adminroute.ts";
 const router = Router();
 
 router.post("/register", authMiddleware, onlyAdmin, registerLaundry);
-router.get("/all", authMiddleware , getAllLaundries);
-router.get("/:laundryId", authMiddleware, getLaundryById);
+router.get("/all", getAllLaundries);
+router.get("/:laundryId", getLaundryById);
 router.put("/:laundryId", authMiddleware, onlyAdmin, updateLaundry);
 
 

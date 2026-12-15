@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import Link from "next/link";
-import { Building2, Loader2, Mail, MapPin, Phone, Search, Shirt } from "lucide-react";
+import { Loader2, MapPin, Search, Shirt } from "lucide-react";
 
 type Laundry = {
   _id: string;
@@ -20,20 +20,13 @@ export default function LaundriesPage() {
   const [laundries, setLaundries] = useState<Laundry[]>([]);
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
-  const [requiresLogin, setRequiresLogin] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
     axios
-      .get("http://localhost:8000/api/laundries/all", { withCredentials: true })
+      .get("http://localhost:8000/api/laundries/all")
       .then((response) => setLaundries(response.data.laundries || []))
-      .catch((requestError: unknown) => {
-        if (axios.isAxiosError(requestError) && requestError.response?.status === 401) {
-          setRequiresLogin(true);
-        } else {
-          setError("Could not load laundry listings. Please try again later.");
-        }
-      })
+      .catch(() => setError("Could not load laundry listings. Please try again later."))
       .finally(() => setLoading(false));
   }, []);
 
@@ -77,13 +70,6 @@ export default function LaundriesPage() {
           <div className="flex min-h-64 items-center justify-center">
             <Loader2 className="h-8 w-8 animate-spin text-sky-900" aria-label="Loading laundries" />
           </div>
-        ) : requiresLogin ? (
-          <div className="mt-6 rounded-2xl border border-slate-200 bg-white px-6 py-10 text-center">
-            <Building2 className="mx-auto h-9 w-9 text-sky-900" />
-            <h3 className="mt-4 text-lg font-bold text-sky-900">Log in to explore laundries</h3>
-            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-600">Sign in to view active laundry businesses and their contact details.</p>
-            <Link href="/pages/login" className="mt-5 inline-flex rounded-xl bg-sky-900 px-5 py-3 text-sm font-bold text-slate-50 transition hover:bg-sky-800">Log in</Link>
-          </div>
         ) : error ? (
           <div role="alert" className="mt-6 rounded-2xl border border-red-200 bg-red-50 p-5 text-sm font-medium text-red-700">{error}</div>
         ) : activeLaundries.length === 0 ? (
@@ -115,14 +101,9 @@ export default function LaundriesPage() {
                     {laundry.address}
                   </p>
                   {laundry.description && <p className="mt-3 line-clamp-2 text-sm leading-6 text-slate-500">{laundry.description}</p>}
-                  <div className="mt-auto grid grid-cols-2 gap-2 pt-5">
-                    <a href={`tel:${laundry.phone}`} className="inline-flex items-center justify-center gap-2 rounded-xl bg-sky-900 px-3 py-2.5 text-sm font-bold text-slate-50 transition hover:bg-sky-800">
-                      <Phone className="h-4 w-4" /> Call
-                    </a>
-                    <a href={`mailto:${laundry.email}`} className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-bold text-sky-900 transition hover:bg-slate-50">
-                      <Mail className="h-4 w-4" /> Email
-                    </a>
-                  </div>
+                  <Link href={`/laundries/${laundry._id}`} className="mt-auto mt-5 inline-flex items-center justify-center rounded-xl bg-sky-900 px-4 py-3 text-sm font-bold text-slate-50 transition hover:bg-sky-800">
+                    View details and services
+                  </Link>
                 </div>
               </article>
             ))}
