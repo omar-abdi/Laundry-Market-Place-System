@@ -1,130 +1,156 @@
-
 "use client";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import {
+  Building2,
+  ChevronDown,
+  CircleHelp,
+  Info,
+  LayoutGrid,
+  Menu,
+  Shirt,
+  X,
+} from "lucide-react";
 import { useUserStore } from "../../userStore/user";
 
+const navigation = [
+  { label: "Laundries", href: "/laundries", icon: Building2 },
+  { label: "Services", href: "/pages/services", icon: Shirt },
+  { label: "Details", href: "/pages/services#details", icon: LayoutGrid },
+  { label: "About", href: "/#about", icon: Info },
+  { label: "System", href: "/#system", icon: LayoutGrid },
+  { label: "Help", href: "/#help", icon: CircleHelp },
+];
 
-function Navbar() {
+export default function Navbar() {
   const { user } = useUserStore();
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
 
-  if (pathname.startsWith("/userDashbraod")) {
-    return null;
-  }
+  if (pathname.startsWith("/userDashbraod")) return null;
+
+  const closeMenu = () => setIsOpen(false);
 
   return (
-    <nav className="sticky top-0 z-50 w-full border-b border-slate-200 bg-white">
-      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-5 md:px-8">
-
-        {/* Logo */}
-        <Link href="/" className="flex items-center gap-2">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-xl text-white">
-            🧺
-          </div>
-
-          <div>
-            <h1 className="text-lg font-bold text-slate-900">
-              Laundry<span className="text-blue-600">Market</span>
-            </h1>
-            <p className="text-xs text-slate-500">
+    <nav className="sticky top-0 z-50 border-b border-slate-200/80 bg-slate-50/95 shadow-sm shadow-slate-200/40 backdrop-blur-xl">
+      <div className="mx-auto flex h-[76px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        <Link href="/" onClick={closeMenu} className="group flex shrink-0 items-center gap-3">
+          <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-sky-900 text-slate-50 shadow-lg shadow-sky-900/15 transition duration-200 group-hover:-rotate-3 group-hover:scale-105">
+            <Shirt className="h-5 w-5" />
+          </span>
+          <span>
+            <span className="block text-base font-extrabold tracking-tight text-sky-900 sm:text-lg">
+              Laundry<span className="text-sky-500">Market</span>
+            </span>
+            <span className="hidden text-[11px] font-medium tracking-wide text-slate-500 sm:block">
               Fresh clothes, easy life
-            </p>
-          </div>
+            </span>
+          </span>
         </Link>
 
-       
-        <div className="hidden items-center gap-4 md:flex">
- {user ? (
-  user.username ? (
-    <span className="text-sm font-semibold text-slate-700">
-      {user.username}
-    </span>
-  ) : null
-) : (
-  <Link
-    href="/pages/login"
-    className="text-sm font-semibold text-slate-700 transition hover:text-blue-600"
-  >
-    Login
-  </Link>
-)}
-
-          <Link
-            href="/laundries"
-            className="rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700"
-          >
-            Explore Now
-          </Link>
+        <div className="hidden items-center gap-1 lg:flex">
+          {navigation.map(({ label, href }) => {
+            const active = label === "Services" && pathname.startsWith("/pages/services");
+            return (
+              <Link
+                key={label}
+                href={href}
+                className={`rounded-xl px-3 py-2 text-sm font-semibold transition ${
+                  active
+                    ? "bg-white text-sky-900 shadow-sm"
+                    : "text-slate-600 hover:bg-white hover:text-sky-900"
+                }`}
+              >
+                {label}
+              </Link>
+            );
+          })}
         </div>
 
-        {/* Mobile Menu Button */}
+        <div className="hidden items-center gap-3 lg:flex">
+          {user ? (
+            <Link
+              href="/userDashbraod"
+              className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-sky-900 transition hover:bg-white"
+            >
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-sky-900 text-xs font-bold uppercase text-slate-50">
+                {user.username?.charAt(0) || "U"}
+              </span>
+              <span className="max-w-28 truncate">{user.username}</span>
+              <ChevronDown className="h-4 w-4 text-slate-400" />
+            </Link>
+          ) : (
+            <>
+              <Link
+                href="/pages/login"
+                className="rounded-xl px-3 py-2 text-sm font-semibold text-sky-900 transition hover:bg-white"
+              >
+                Login
+              </Link>
+              <Link
+                href="/pages/signup"
+                className="rounded-xl bg-sky-900 px-4 py-2.5 text-sm font-bold text-slate-50 shadow-md shadow-sky-900/15 transition hover:bg-sky-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500"
+              >
+                Get started
+              </Link>
+            </>
+          )}
+        </div>
+
         <button
           type="button"
-          onClick={() => setIsOpen(!isOpen)}
-          aria-label={isOpen ? "Close menu" : "Open menu"}
+          onClick={() => setIsOpen((open) => !open)}
+          aria-label={isOpen ? "Close navigation menu" : "Open navigation menu"}
           aria-expanded={isOpen}
-          className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 text-slate-700 md:hidden"
+          className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-sky-900 shadow-sm transition hover:border-sky-500 lg:hidden"
         >
-          {isOpen ? (
-            <svg
-              className="h-6 w-6"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-                d="M6 18L18 6M6 6l12 12"
-              />
-            </svg>
-          ) : (
-            <svg
-              className="h-6 w-6"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-                d="M4 6h16M4 12h16M4 18h16"
-              />
-            </svg>
-          )}
+          {isOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
       </div>
 
-      {/* Mobile Navigation */}
       {isOpen && (
-        <div className="border-t border-slate-200 bg-white px-5 py-5 md:hidden">
-          <div className="flex flex-col gap-5">
-         
-
-            <div className="flex flex-col gap-3 border-t border-slate-100 pt-4">
+        <div className="border-t border-slate-200 bg-slate-50 px-4 pb-5 pt-3 lg:hidden">
+          <div className="mx-auto max-w-7xl space-y-1">
+            {navigation.map(({ label, href, icon: Icon }) => (
               <Link
-                href="/pages/signup"
-                onClick={() => setIsOpen(false)}
-                className="font-semibold text-slate-700"
+                key={label}
+                href={href}
+                onClick={closeMenu}
+                className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-slate-700 transition hover:bg-white hover:text-sky-900"
               >
-                signup
-
+                <Icon className="h-[18px] w-[18px] text-sky-900" />
+                {label}
               </Link>
-              
-
-              <Link
-                href="/laundries"
-                onClick={() => setIsOpen(false)}
-                className="rounded-lg bg-blue-600 px-5 py-3 text-center font-semibold text-white"
-              >
-                Explore Now
-              </Link>
+            ))}
+            <div className="mt-3 flex gap-3 border-t border-slate-200 pt-4">
+              {user ? (
+                <Link
+                  href="/userDashbraod"
+                  onClick={closeMenu}
+                  className="flex-1 rounded-xl bg-sky-900 px-4 py-3 text-center text-sm font-bold text-slate-50"
+                >
+                  {user.username || "My account"}
+                </Link>
+              ) : (
+                <>
+                  <Link
+                    href="/pages/login"
+                    onClick={closeMenu}
+                    className="flex-1 rounded-xl border border-slate-200 bg-white px-4 py-3 text-center text-sm font-semibold text-sky-900"
+                  >
+                    Login
+                  </Link>
+                  <Link
+                    href="/pages/signup"
+                    onClick={closeMenu}
+                    className="flex-1 rounded-xl bg-sky-900 px-4 py-3 text-center text-sm font-bold text-slate-50"
+                  >
+                    Get started
+                  </Link>
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -132,5 +158,3 @@ function Navbar() {
     </nav>
   );
 }
-
-export default Navbar;

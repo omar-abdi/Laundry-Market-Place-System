@@ -45,13 +45,13 @@ function InfoItem({
   value?: string;
 }) {
   return (
-    <div className="group flex items-start gap-3 rounded-xl border border-slate-100 bg-slate-50 p-4 transition hover:border-blue-200 hover:bg-white hover:shadow-md">
-      <div className="rounded-lg bg-white p-2 shadow-sm transition group-hover:bg-blue-600">
-        <Icon className="h-5 w-5 text-blue-600 transition group-hover:text-white" />
+    <div className="group flex min-w-0 items-start gap-4 rounded-2xl border border-slate-200/80 bg-slate-50 p-4 transition hover:border-slate-300 hover:bg-white hover:shadow-sm sm:p-5">
+      <div className="shrink-0 rounded-xl bg-white p-3 text-sky-900 shadow-sm transition group-hover:bg-sky-900 group-hover:text-slate-50">
+        <Icon className="h-5 w-5" />
       </div>
       <div className="min-w-0">
-        <p className="text-xs uppercase tracking-wide text-slate-500">{label}</p>
-        <p className="break-words font-semibold text-slate-800">
+        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</p>
+        <p className="mt-1.5 break-words text-base font-bold text-sky-900">
           {value || "Not provided"}
         </p>
       </div>
@@ -62,7 +62,7 @@ function InfoItem({
 function StatusBadge({ active, text }: { active: boolean; text: string }) {
   return (
     <span
-      className={`inline-flex w-fit items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold capitalize ${
+      className={`inline-flex w-fit items-center gap-2 rounded-full px-4 py-2 text-sm font-bold capitalize ${
         active ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
       }`}
     >
@@ -106,16 +106,16 @@ export default function OwnerProfile() {
 
   if (loading) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+      <div className="flex min-h-[60vh] items-center justify-center rounded-3xl bg-slate-50">
+        <Loader2 className="h-8 w-8 animate-spin text-sky-900" />
       </div>
     );
   }
 
   if (error || !owner) {
     return (
-      <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-center">
-        <p className="font-medium text-red-600">{error || "Profile not found"}</p>
+      <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center">
+        <p className="text-sm font-semibold text-red-700">{error || "Profile not found"}</p>
       </div>
     );
   }
@@ -123,25 +123,28 @@ export default function OwnerProfile() {
   const user = owner.userId;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 p-4 md:p-8">
-      <div className="mx-auto max-w-6xl space-y-6">
-        {/* ================= Profile Header (full width, top) ================= */}
-        <div className="overflow-hidden rounded-2xl bg-white shadow-lg">
-          <div className="h-36 bg-gradient-to-r from-blue-700 via-indigo-600 to-purple-600" />
+    <div className="mx-auto max-w-6xl space-y-8 pb-10">
+        <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm shadow-slate-200/60">
+          <div className="relative overflow-hidden bg-sky-900 px-6 pb-16 pt-8 sm:px-9 sm:pt-10">
+            <div className="absolute -right-12 -top-24 h-64 w-64 rounded-full border border-white/10" />
+            <div className="absolute -right-2 -top-16 h-44 w-44 rounded-full border border-white/10" />
+            <p className="relative text-xs font-semibold uppercase tracking-[0.18em] text-slate-50/70">Owner profile</p>
+            <h1 className="relative mt-2 text-2xl font-bold tracking-tight text-slate-50 sm:text-3xl">Your account and business details</h1>
+          </div>
 
-          <div className="px-6 pb-6">
-            <div className="-mt-14 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div className="px-6 pb-6 sm:px-9">
+            <div className="-mt-12 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               <div className="flex items-end gap-4">
-                <div className="flex h-28 w-28 items-center justify-center rounded-2xl border-4 border-white bg-blue-50 shadow-md">
-                  <UserRound className="h-14 w-14 text-blue-600" />
+                <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl border-4 border-white bg-slate-50 text-sky-900 shadow-md sm:h-28 sm:w-28">
+                  <UserRound className="h-12 w-12 sm:h-14 sm:w-14" />
                 </div>
 
-                <div className="pb-1">
-                  <h1 className="text-2xl font-bold text-slate-900 md:text-3xl">
+                <div className="min-w-0 pb-1">
+                  <h2 className="break-words text-2xl font-extrabold tracking-tight text-sky-900 sm:text-3xl">
                     {owner.fullName}
-                  </h1>
+                  </h2>
                   <p className="text-sm text-slate-500">Laundry Owner</p>
-                  <p className="mt-1 text-xs font-medium text-blue-600">
+                  <p className="mt-1 text-xs font-bold tracking-wide text-sky-900">
                     {owner.ownerCode}
                   </p>
                 </div>
@@ -155,25 +158,23 @@ export default function OwnerProfile() {
           </div>
         </div>
 
-        {/* ================= Two columns: User (left) | Owner (right) ================= */}
-        <div className="grid gap-8 lg:grid-cols-3">
-          {/* ---------- LEFT: User Account ---------- */}
-          <section className="h-fit rounded-2xl border-2 border-t-8 border-blue-200 border-t-blue-600 bg-blue-50/40 p-6 shadow-md lg:col-span-1">
-            <div className="mb-6 flex items-center gap-3 border-b-2 border-blue-200 pb-4">
-              <div className="rounded-xl bg-blue-100 p-3">
-                <UserRound className="h-6 w-6 text-blue-600" />
+        <div className="grid gap-5 lg:grid-cols-3">
+          <section className="h-fit rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 lg:col-span-1">
+            <div className="mb-5 flex items-center gap-3 border-b border-slate-200 pb-5">
+              <div className="rounded-xl bg-slate-50 p-3 text-sky-900">
+                <UserRound className="h-5 w-5" />
               </div>
               <div>
-                <h2 className="text-lg font-bold text-slate-900">
+                <h2 className="text-lg font-bold text-sky-900">
                   User Account
                 </h2>
-                <p className="text-sm text-slate-500">
+                <p className="mt-0.5 text-sm text-slate-500">
                   Your registered account details
                 </p>
               </div>
             </div>
 
-            <div className="space-y-4">
+            <div className="space-y-3">
               <InfoItem
                 icon={UserRound}
                 label="Username"
@@ -197,23 +198,22 @@ export default function OwnerProfile() {
             </div>
           </section>
 
-          {/* ---------- RIGHT: Owner Information ---------- */}
-          <section className="rounded-2xl border-2 border-t-8 border-indigo-200 border-t-indigo-600 bg-white p-6 shadow-md lg:col-span-2">
-            <div className="mb-6 flex items-center gap-3 border-b-2 border-indigo-200 pb-4">
-              <div className="rounded-xl bg-indigo-100 p-3">
-                <BriefcaseBusiness className="h-6 w-6 text-indigo-600" />
+          <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 lg:col-span-2">
+            <div className="mb-5 flex items-center gap-3 border-b border-slate-200 pb-5">
+              <div className="rounded-xl bg-slate-50 p-3 text-sky-900 ">
+                <BriefcaseBusiness className="h-5 w-5" />
               </div>
               <div>
-                <h2 className="text-lg font-bold text-slate-900">
+                <h2 className="text-lg font-bold text-sky-900">
                   Owner Information
                 </h2>
-                <p className="text-sm text-slate-500">
+                <p className="mt-0.5 text-sm text-slate-500">
                   Your personal and business owner details
                 </p>
               </div>
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-3 md:grid-cols-2">
               <InfoItem icon={Hash} label="Owner Code" value={owner.ownerCode} />
               <InfoItem
                 icon={UserRound}
@@ -232,12 +232,12 @@ export default function OwnerProfile() {
               <InfoItem icon={Globe} label="Country" value={owner.country} />
             </div>
 
-            <div className="mt-6 flex items-center justify-between rounded-xl bg-slate-50 p-4">
+            <div className="mt-5 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
               <div>
-                <p className="text-sm font-medium text-slate-700">
+                <p className="text-sm font-bold text-sky-900">
                   Owner Account Status
                 </p>
-                <p className="text-xs text-slate-500">
+                <p className="mt-1 text-xs text-slate-500">
                   Current owner profile status
                 </p>
               </div>
@@ -249,7 +249,6 @@ export default function OwnerProfile() {
             </div>
           </section>
         </div>
-      </div>
     </div>
   );
 }
