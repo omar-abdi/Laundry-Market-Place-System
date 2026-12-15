@@ -4,6 +4,7 @@ import {
   createService,
   deleteService,
   getAllServices,
+  getMyServices,
   getServiceById,
   updateService,
 } from "../ServiceController/service.ts";
@@ -11,6 +12,7 @@ import {
 const router = Router();
 
 router.get("/", getAllServices);
+router.get("/my", authMiddleware, getMyServices);
 router.get("/:serviceId", getServiceById);
 router.post("/", authMiddleware, createService);
 router.put("/:serviceId", authMiddleware, updateService);

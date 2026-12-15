@@ -6,6 +6,7 @@ import {
   ArrowUpRight,
   BriefcaseBusiness,
   LayoutDashboard,
+  ListChecks,
   Shirt,
   Sparkles,
   UserRound,
@@ -16,6 +17,7 @@ const navigation = [
   { label: "My Laundry", href: "/owner-dashboard/laundry", icon: Shirt },
   { label: "Employees", href: "/owner-dashboard/emplo", icon: BriefcaseBusiness },
   { label: "My Profile", href: "/owner-dashboard/profile-owner", icon: UserRound },
+  { label: "My Services", href: "/owner-dashboard/service/myservice", icon: ListChecks },
 ];
 
 function Page() {

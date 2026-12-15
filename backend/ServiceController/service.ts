@@ -93,6 +93,29 @@ export const getServiceById = async (req: Request, res: Response): Promise<void>
   }
 };
 
+// Owner only: returns all statuses for the signed-in owner's services.
+export const getMyServices = async (req: Request, res: Response): Promise<void> => {
+  const userId = req.userId;
+  if (!userId) {
+    res.status(401).json({ message: "Authentication required" });
+    return;
+  }
+
+  try {
+    const result = await getOwnerLaundry(userId);
+    if ("error" in result) {
+      sendOwnerError(res, result.error);
+      return;
+    }
+
+    const services = await ServiceModel.find({ laundryId: result.laundry._id }).sort({ createdAt: -1 });
+    res.status(200).json({ services });
+  } catch (error) {
+    console.error("Failed to load owner's services:", error);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
 // Owner only: creates a service for the signed-in owner's laundry.
 export const createService = async (req: Request, res: Response): Promise<void> => {
   const userId = req.userId;
