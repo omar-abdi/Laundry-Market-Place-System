@@ -4,7 +4,7 @@ import {
   getOwnerById,
   registerOwner,
   updateOwner,
-} from "../ownercontrollers/owner.ts";
+} from "../empcontrollers/owner.ts";
 import authMiddleware from "../Middleware/auth.ts";
 import onlyAdmin from "../security/adminroute.ts";
 

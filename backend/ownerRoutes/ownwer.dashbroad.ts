@@ -1,7 +1,8 @@
 import { Router, type NextFunction, type Request, type Response } from "express";
-import { getMyOwnerProfile, getMyLaundry  ,getOwnerDashboardSummary} from "../ownercontrollers/ownerDashboardController.ts";
+import { getMyOwnerProfile, getMyLaundry  ,getOwnerDashboardSummary} from "../empcontrollers/ownerDashboardController.ts";
 import authMiddleware from "../Middleware/auth.ts";
 import ownerModel from "../ownerModal/owner.ts";
+import { deleteEmployee, getMyEmployees, registerEmployee } from "../empcontrollers/employees.ts";
 
 const router = Router();
 
@@ -37,5 +38,8 @@ router.use(authMiddleware, requireActiveOwner);
 router.get("/profile", getMyOwnerProfile);
 router.get("/laundry", getMyLaundry);
 router.get("/dashboard-summary", getOwnerDashboardSummary);
+router.get("/employees", getMyEmployees);
+router.post("/employees", registerEmployee);
+router.delete("/employees/:id", deleteEmployee);
 
 export default router;
