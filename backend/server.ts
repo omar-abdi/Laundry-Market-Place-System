@@ -8,6 +8,7 @@ import cookieParser from "cookie-parser";
 import laundryRoutes from "./laudryroutes/laundry.ts"
 import ownerRoutes from "./ownerRoutes/ownerroute.ts"
 import ownerDashboardRoutes from "./ownerRoutes/ownwer.dashbroad.ts"
+import EmployeeRoutes from "./empRoutes/employeeRoutes.ts"
 dotenv.config()
 const app = express()
 app.use(cors({
@@ -21,6 +22,7 @@ app.use("/api/auth", authRoutes)
 app.use("/api/laundries", laundryRoutes)
 app.use("/api/owners", ownerRoutes)
 app.use("/api/owner-dashboard", ownerDashboardRoutes)
+app.use("/api/employees", EmployeeRoutes)
 
 const PORT = process.env.PORT || 8000
 

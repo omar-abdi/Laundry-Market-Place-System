@@ -23,6 +23,34 @@ export const getMyEmployees = async (req: Request, res: Response) => {
   }
 };
 
+export const getEmployeeById = async (req: Request, res: Response) => {
+  const userId = req.userId;
+  const employeeId = req.params.id;
+  if (!userId) {
+    return res.status(401).json({ message: "Authentication required" });
+  }
+  if (typeof employeeId !== "string" || !mongoose.Types.ObjectId.isValid(employeeId)) {
+    return res.status(400).json({ message: "Invalid employee ID" });
+  }
+
+  try {
+    const owner = await ownerModel.findOne({ userId, status: "active" });
+    if (!owner) {
+      return res.status(403).json({ message: "Active owner access required" });
+    }
+
+    const employee = await EmployeeModel.findOne({ _id: employeeId, ownerId: owner._id });
+    if (!employee) {
+      return res.status(404).json({ message: "Employee not found" });
+    }
+
+    return res.status(200).json({ employee });
+  } catch (error) {
+    console.error("Failed to load employee:", error);
+    return res.status(500).json({ message: "Server error" });
+  }
+};
+
 export const registerEmployee = async (req: Request, res: Response) => {
   const userId = req.userId;
   if (!userId) {
