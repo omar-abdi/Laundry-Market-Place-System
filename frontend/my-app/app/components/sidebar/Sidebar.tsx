@@ -63,7 +63,7 @@ export default function Sidebar({
       <div className="absolute bottom-5 left-5 right-5 border-t pt-5">
         <Link href="/userDashbraod/profile" onClick={onNavigate}>
           <p className="font-semibold text-slate-800">
-            {user?.Name || "User"}
+            {user?.username || "User"}
           </p>
           <p className="truncate text-sm text-slate-500">
             {user?.email || ""}

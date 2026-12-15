@@ -1,0 +1,97 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  ArrowUpRight,
+  BriefcaseBusiness,
+  LayoutDashboard,
+  Shirt,
+  Sparkles,
+  UserRound,
+} from "lucide-react";
+
+const navigation = [
+  { label: "Dashboard", href: "/owner-dashboard", icon: LayoutDashboard },
+  { label: "My Laundry", href: "/owner-dashboard/laundry", icon: Shirt },
+  { label: "Employees", href: "/owner-dashboard/emplo", icon: BriefcaseBusiness },
+  { label: "My Profile", href: "/owner-dashboard/profile-owner", icon: UserRound },
+];
+
+function Page() {
+  const pathname = usePathname();
+
+  return (
+    <aside className="flex min-h-screen w-64 flex-col border-r border-slate-200/80 bg-white px-4 py-6">
+      <Link href="/owner-dashboard" className="mb-10 flex items-center gap-3 px-2">
+        <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white shadow-lg shadow-blue-200">
+          <Shirt className="h-5 w-5" />
+        </span>
+        <span>
+          <span className="block text-base font-extrabold tracking-tight text-slate-900">
+            LaundryMarket
+          </span>
+          <span className="mt-0.5 block text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">
+            Owner portal
+          </span>
+        </span>
+      </Link>
+
+      <div className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">
+        Workspace
+      </div>
+      <nav aria-label="Owner navigation" className="space-y-1.5">
+        {navigation.map(({ label, href, icon: Icon }) => {
+          const active = href === "/owner-dashboard"
+            ? pathname === href
+            : pathname.startsWith(href);
+
+          return (
+            <Link
+              key={href}
+              href={href}
+              aria-current={active ? "page" : undefined}
+              className={`group flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-semibold transition-all duration-200 ${
+                active
+                  ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-200"
+                  : "text-slate-600 hover:translate-x-0.5 hover:bg-slate-50 hover:text-slate-900"
+              }`}
+            >
+              <Icon className={`h-[18px] w-[18px] ${active ? "text-white" : "text-slate-400 transition group-hover:text-blue-600"}`} />
+              <span className="flex-1">{label}</span>
+              {active && <span className="h-1.5 w-1.5 rounded-full bg-white" />}
+            </Link>
+          );
+        })}
+      </nav>
+
+      <div className="mt-auto space-y-4">
+        <div className="rounded-2xl border border-blue-100 bg-gradient-to-br from-blue-50 via-white to-indigo-50 p-4">
+          <div className="flex items-center gap-2 text-blue-700">
+            <Sparkles className="h-4 w-4" />
+            <span className="text-xs font-bold">Owner workspace</span>
+          </div>
+          <p className="mt-2 text-xs leading-5 text-slate-500">
+            Your laundry and team, together in one place.
+          </p>
+        </div>
+
+        <Link
+          href="/owner-dashboard/profile-owner"
+          className="flex items-center gap-3 rounded-2xl border border-slate-100 bg-white p-3 shadow-sm transition hover:border-blue-100 hover:shadow-md"
+        >
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-white">
+            <UserRound className="h-[18px] w-[18px]" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-bold text-slate-800">Owner account</span>
+            <span className="mt-0.5 block text-[11px] text-slate-500">Manage your profile</span>
+          </span>
+          <ArrowUpRight className="h-4 w-4 text-slate-400" />
+        </Link>
+      </div>
+    </aside>
+  );
+}
+
+export default Page;
