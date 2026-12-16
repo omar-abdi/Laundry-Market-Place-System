@@ -2,15 +2,18 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useRouter } from "next/navigation";
 import {
   ArrowUpRight,
   BriefcaseBusiness,
   LayoutDashboard,
+  LogOut,
   ListChecks,
   Shirt,
   Sparkles,
   UserRound,
 } from "lucide-react";
+import { useUserStore } from "@/app/userStore/user";
 
 const navigation = [
   { label: "Dashboard", href: "/owner-dashboard", icon: LayoutDashboard },
@@ -22,6 +25,14 @@ const navigation = [
 
 function Page() {
   const pathname = usePathname();
+  const router = useRouter();
+  const logout = useUserStore((state) => state.logout);
+  const loading = useUserStore((state) => state.loading);
+
+  const handleLogout = async () => {
+    await logout();
+    router.replace("/");
+  };
 
   return (
     <aside className="flex min-h-screen w-64 flex-col border-r border-slate-200/80 bg-white px-4 py-6">
@@ -91,6 +102,15 @@ function Page() {
           </span>
           <ArrowUpRight className="h-4 w-4 text-slate-400" />
         </Link>
+        <button
+          type="button"
+          onClick={handleLogout}
+          disabled={loading}
+          className="flex w-full items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-semibold text-slate-600 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
+        >
+          <LogOut className="h-[18px] w-[18px]" />
+          {loading ? "Logging out…" : "Log out"}
+        </button>
       </div>
     </aside>
   );

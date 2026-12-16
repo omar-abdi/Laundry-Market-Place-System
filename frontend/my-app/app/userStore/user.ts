@@ -98,7 +98,10 @@ export const useUserStore = create<UserStore>((set) => ({
         loading: false,
       });
     } catch (error) {
+      // Clear the client session even if the server cannot be reached.
+      localStorage.removeItem("user");
       set({
+        user: null,
         error: axios.isAxiosError(error)
           ? error.response?.data?.message || "Logout failed"
           : "Logout failed",

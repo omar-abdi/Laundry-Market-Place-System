@@ -3,6 +3,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { LogOut } from "lucide-react";
 import { useUserStore } from "@/app/userStore/user";
 
 type SidebarProps = {
@@ -22,6 +24,15 @@ export default function Sidebar({
 }: SidebarProps) {
   const pathname = usePathname();
   const user = useUserStore((state) => state.user);
+  const logout = useUserStore((state) => state.logout);
+  const loading = useUserStore((state) => state.loading);
+  const router = useRouter();
+
+  const handleLogout = async () => {
+    await logout();
+    onNavigate();
+    router.replace("/");
+  };
 
   return (
     <aside
@@ -69,6 +80,9 @@ export default function Sidebar({
             {user?.email || ""}
           </p>
         </Link>
+        <button type="button" onClick={handleLogout} disabled={loading} className="mt-4 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-red-50 hover:text-red-600 disabled:opacity-50">
+          <LogOut className="h-4 w-4" /> {loading ? "Logging out…" : "Log out"}
+        </button>
       </div>
     </aside>
   );

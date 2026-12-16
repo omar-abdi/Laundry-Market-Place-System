@@ -3,12 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   Building2,
   ChevronDown,
   CircleHelp,
   Info,
   LayoutGrid,
+  LogOut,
   Menu,
   Shirt,
   X,
@@ -25,13 +27,20 @@ const navigation = [
 ];
 
 export default function Navbar() {
-  const { user } = useUserStore();
+  const { user, logout, loading } = useUserStore();
+  const router = useRouter();
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
 
   if (pathname.startsWith("/userDashbraod")) return null;
 
   const closeMenu = () => setIsOpen(false);
+
+  const handleLogout = async () => {
+    await logout();
+    closeMenu();
+    router.replace("/");
+  };
 
   return (
     <nav className="sticky top-0 z-50 border-b border-slate-200/80 bg-slate-50/95 shadow-sm shadow-slate-200/40 backdrop-blur-xl">
@@ -71,16 +80,22 @@ export default function Navbar() {
 
         <div className="hidden items-center gap-3 lg:flex">
           {user ? (
-            <Link
-              href="/userDashbraod"
-              className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-sky-900 transition hover:bg-white"
-            >
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-sky-900 text-xs font-bold uppercase text-slate-50">
-                {user.username?.charAt(0) || "U"}
-              </span>
-              <span className="max-w-28 truncate">{user.username}</span>
-              <ChevronDown className="h-4 w-4 text-slate-400" />
-            </Link>
+            <>
+              <Link
+                href="/userDashbraod"
+                className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-sky-900 transition hover:bg-white"
+              >
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-sky-900 text-xs font-bold uppercase text-slate-50">
+                  {user.username?.charAt(0) || "U"}
+                </span>
+                <span className="max-w-28 truncate">{user.username}</span>
+                <ChevronDown className="h-4 w-4 text-slate-400" />
+              </Link>
+              <button type="button" onClick={handleLogout} disabled={loading} className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-slate-600 transition hover:bg-white hover:text-red-600 disabled:opacity-50">
+                <LogOut className="h-4 w-4" />
+                {loading ? "Logging out…" : "Log out"}
+              </button>
+            </>
           ) : (
             <>
               <Link
@@ -126,13 +141,18 @@ export default function Navbar() {
             ))}
             <div className="mt-3 flex gap-3 border-t border-slate-200 pt-4">
               {user ? (
-                <Link
-                  href="/userDashbraod"
-                  onClick={closeMenu}
-                  className="flex-1 rounded-xl bg-sky-900 px-4 py-3 text-center text-sm font-bold text-slate-50"
-                >
-                  {user.username || "My account"}
-                </Link>
+                <>
+                  <Link
+                    href="/userDashbraod"
+                    onClick={closeMenu}
+                    className="flex-1 rounded-xl bg-sky-900 px-4 py-3 text-center text-sm font-bold text-slate-50"
+                  >
+                    {user.username || "My account"}
+                  </Link>
+                  <button type="button" onClick={handleLogout} disabled={loading} className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 disabled:opacity-50">
+                    <LogOut className="h-4 w-4" /> Log out
+                  </button>
+                </>
               ) : (
                 <>
                   <Link
