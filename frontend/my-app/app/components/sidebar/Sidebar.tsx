@@ -26,6 +26,7 @@ export default function Sidebar({
   // Navigation Links
   const navigation = [
     { label: "Dashboard", href: "/userDashbraod" },
+    { label: "My Orders", href: "/userDashbraod/orders" },
     { label: "My Profile", href: "/userDashbraod/profile" },
 
     // Admin only

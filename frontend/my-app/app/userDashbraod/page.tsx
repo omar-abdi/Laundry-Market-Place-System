@@ -17,6 +17,22 @@ export default function UserDashboardPage() {
 
       <section className="grid gap-5 md:grid-cols-2">
         <Link
+          href="/userDashbraod/orders"
+          className="group rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:border-blue-200 hover:shadow-lg hover:shadow-blue-900/[0.06] sm:p-7"
+        >
+          <h2 className="text-lg font-bold text-slate-900">My Orders</h2>
+          <p className="mt-2 text-sm leading-6 text-slate-500">
+            View your laundry orders, pickup times, totals, and current status.
+          </p>
+          <span className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-blue-700">
+            View orders
+            <span aria-hidden="true" className="transition group-hover:translate-x-1">
+              &rarr;
+            </span>
+          </span>
+        </Link>
+
+        <Link
           href="/userDashbraod/profile"
           className="group rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:border-blue-200 hover:shadow-lg hover:shadow-blue-900/[0.06] sm:p-7"
         >

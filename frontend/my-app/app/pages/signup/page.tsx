@@ -10,8 +10,11 @@ export default function SignupPage() {
   const { signup, loading, error } = useUserStore();
 
   const [formData, setFormData] = useState({
-    Name: "",
+    username: "",
     email: "",
+    phone: "",
+    address: "",
+    gender: "" as "" | "male" | "female" | "other",
     password: "",
     confirmPassword: "",
   });
@@ -19,7 +22,9 @@ export default function SignupPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [validationError, setValidationError] = useState("");
 
-  function handleChange(event: React.ChangeEvent<HTMLInputElement>) {
+  function handleChange(
+    event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+  ) {
     setFormData({
       ...formData,
       [event.target.name]: event.target.value,
@@ -30,7 +35,7 @@ export default function SignupPage() {
     event.preventDefault();
     setValidationError("");
 
-    if (!formData.Name.trim() || !formData.email.trim()) {
+    if (!formData.username.trim() || !formData.email.trim()) {
       setValidationError("Please enter your name and email address.");
       return;
     }
@@ -46,9 +51,12 @@ export default function SignupPage() {
     }
 
     await signup({
-      Name: formData.Name.trim(),
+      username: formData.username.trim(),
       email: formData.email.trim(),
       password: formData.password,
+      ...(formData.phone.trim() ? { phone: formData.phone.trim() } : {}),
+      ...(formData.address.trim() ? { address: formData.address.trim() } : {}),
+      ...(formData.gender ? { gender: formData.gender } : {}),
     });
 
     if (useUserStore.getState().user) {
@@ -147,7 +155,7 @@ export default function SignupPage() {
             {/* Name */}
             <div>
               <label
-                htmlFor="Name"
+                htmlFor="username"
                 className="mb-2 block text-sm font-medium text-slate-700"
               >
                 Full Name
@@ -167,10 +175,10 @@ export default function SignupPage() {
                   />
                 </svg>
                 <input
-                  id="name"
+                  id="username"
                   type="text"
-                  name="Name"
-                  value={formData.Name}
+                  name="username"
+                  value={formData.username}
                   onChange={handleChange}
                   placeholder="Enter your full name"
                   required
@@ -178,6 +186,59 @@ export default function SignupPage() {
                   className={inputClass}
                 />
               </div>
+            </div>
+
+            {/* Phone */}
+            <div>
+              <label htmlFor="phone" className="mb-2 block text-sm font-medium text-slate-700">
+                Phone Number <span className="font-normal text-slate-400">(optional)</span>
+              </label>
+              <input
+                id="phone"
+                type="tel"
+                name="phone"
+                value={formData.phone}
+                onChange={handleChange}
+                placeholder="Enter your phone number"
+                autoComplete="tel"
+                className={inputClass.replace("pl-11", "pl-4")}
+              />
+            </div>
+
+            {/* Address */}
+            <div>
+              <label htmlFor="address" className="mb-2 block text-sm font-medium text-slate-700">
+                Address <span className="font-normal text-slate-400">(optional)</span>
+              </label>
+              <input
+                id="address"
+                type="text"
+                name="address"
+                value={formData.address}
+                onChange={handleChange}
+                placeholder="Enter your address"
+                autoComplete="street-address"
+                className={inputClass.replace("pl-11", "pl-4")}
+              />
+            </div>
+
+            {/* Gender */}
+            <div>
+              <label htmlFor="gender" className="mb-2 block text-sm font-medium text-slate-700">
+                Gender <span className="font-normal text-slate-400">(optional)</span>
+              </label>
+              <select
+                id="gender"
+                name="gender"
+                value={formData.gender}
+                onChange={handleChange}
+                className={inputClass.replace("pl-11", "pl-4")}
+              >
+                <option value="">Select gender</option>
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+                <option value="other">Other</option>
+              </select>
             </div>
 
             {/* Email */}

@@ -30,7 +30,11 @@ export default function LoginPage() {
     const user = useUserStore.getState().user;
 
     if (user) {
-      router.push("/");
+      const requestedPath = new URLSearchParams(window.location.search).get("redirect");
+      const redirectPath = requestedPath?.startsWith("/") && !requestedPath.startsWith("//")
+        ? requestedPath
+        : "/";
+      router.replace(redirectPath);
     }
   } catch (error) {
     console.error("Login failed:", error);

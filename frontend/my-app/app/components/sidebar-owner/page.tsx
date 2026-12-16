@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   ArrowUpRight,
   BriefcaseBusiness,
+  ClipboardList,
   LayoutDashboard,
   LogOut,
   ListChecks,
@@ -18,6 +19,7 @@ import { useUserStore } from "@/app/userStore/user";
 const navigation = [
   { label: "Dashboard", href: "/owner-dashboard", icon: LayoutDashboard },
   { label: "My Laundry", href: "/owner-dashboard/laundry", icon: Shirt },
+  { label: "Customer Orders", href: "/owner-dashboard/orders", icon: ClipboardList },
   { label: "Employees", href: "/owner-dashboard/emplo", icon: BriefcaseBusiness },
   { label: "My Profile", href: "/owner-dashboard/profile-owner", icon: UserRound },
   { label: "My Services", href: "/owner-dashboard/service/myservice", icon: ListChecks },
