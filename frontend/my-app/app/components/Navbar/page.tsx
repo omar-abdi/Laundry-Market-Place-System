@@ -1,9 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import {
   Building2,
   ChevronDown,
@@ -18,7 +17,7 @@ import {
 import { useUserStore } from "../../userStore/user";
 
 const navigation = [
-  { label: "Laundries", href: "/laundries", icon: Building2 },
+  { label: "Laundries", href: "/pages/laundries", icon: Building2 },
   { label: "Services", href: "/pages/services", icon: Shirt },
   { label: "Details", href: "/pages/services#details", icon: LayoutGrid },
   { label: "About", href: "/#about", icon: Info },

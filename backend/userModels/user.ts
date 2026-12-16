@@ -4,6 +4,9 @@ type User = {
   username: string;
   email: string;
   password: string;
+  phone?: string;
+  address?: string;
+  gender?: "male" | "female" | "other";
   isAdmin: boolean;
   isActive: boolean;
 };
@@ -27,6 +30,21 @@ const userSchema = new mongoose.Schema<User>(
     password: {
       type: String,
       required: true,
+    },
+
+    phone: {
+      type: String,
+      trim: true,
+    },
+
+    address: {
+      type: String,
+      trim: true,
+    },
+
+    gender: {
+      type: String,
+      enum: ["male", "female", "other"],
     },
 
     isAdmin: {

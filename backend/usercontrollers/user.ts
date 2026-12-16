@@ -7,7 +7,7 @@ import generateToken from "../utilats/token.ts";
 // Register User
 
 export const registerUser = async (req: Request, res: Response) => {
-  const { username, email, password  , isAdmin } = req.body;
+  const { username, email, password, isAdmin, phone, address, gender } = req.body;
 
   try {
     // Check required fields
@@ -35,6 +35,16 @@ export const registerUser = async (req: Request, res: Response) => {
       });
     }
 
+    if (phone !== undefined && (typeof phone !== "string" || !phone.trim())) {
+      return res.status(400).json({ message: "Phone must not be empty" });
+    }
+    if (address !== undefined && (typeof address !== "string" || !address.trim())) {
+      return res.status(400).json({ message: "Address must not be empty" });
+    }
+    if (gender !== undefined && gender !== "male" && gender !== "female" && gender !== "other") {
+      return res.status(400).json({ message: "Gender must be male, female, or other" });
+    }
+
     // Hash password
     const hashedPassword = await bcrypt.hash(password, 10);
 
@@ -44,6 +54,9 @@ export const registerUser = async (req: Request, res: Response) => {
       email: email.trim().toLowerCase(),
       isAdmin: isAdmin || false,
       password: hashedPassword,
+      ...(typeof phone === "string" ? { phone: phone.trim() } : {}),
+      ...(typeof address === "string" ? { address: address.trim() } : {}),
+      ...(gender !== undefined ? { gender } : {}),
     });
 
     return res.status(201).json({
@@ -52,6 +65,9 @@ export const registerUser = async (req: Request, res: Response) => {
         _id: user._id,
         username: user.username,
         email: user.email,
+        phone: user.phone,
+        address: user.address,
+        gender: user.gender,
         isAdmin: user.isAdmin,
         isActive: user.isActive,
       },
@@ -115,6 +131,9 @@ export const loginUser = async (req: Request, res: Response) => {
         _id: user._id,
         username: user.username,
         email: user.email,
+        phone: user.phone,
+        address: user.address,
+        gender: user.gender,
         isAdmin: user.isAdmin,
         isActive: user.isActive,
       },

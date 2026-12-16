@@ -37,8 +37,14 @@ export const updateCurrentUser = async (req: Request, res: Response) => {
     });
   }
 
-  const { Name, email } = req.body;
-  const updates: { Name?: string; email?: string } = {};
+  const { Name, email, phone, address, gender } = req.body;
+  const updates: {
+    Name?: string;
+    email?: string;
+    phone?: string;
+    address?: string;
+    gender?: "male" | "female" | "other";
+  } = {};
 
   if (Name !== undefined) {
     if (typeof Name !== "string" || !Name.trim()) {
@@ -61,6 +67,27 @@ export const updateCurrentUser = async (req: Request, res: Response) => {
     }
 
     updates.email = email.trim().toLowerCase();
+  }
+
+  if (phone !== undefined) {
+    if (typeof phone !== "string" || !phone.trim()) {
+      return res.status(400).json({ message: "Phone must not be empty" });
+    }
+    updates.phone = phone.trim();
+  }
+
+  if (address !== undefined) {
+    if (typeof address !== "string" || !address.trim()) {
+      return res.status(400).json({ message: "Address must not be empty" });
+    }
+    updates.address = address.trim();
+  }
+
+  if (gender !== undefined) {
+    if (gender !== "male" && gender !== "female" && gender !== "other") {
+      return res.status(400).json({ message: "Gender must be male, female, or other" });
+    }
+    updates.gender = gender;
   }
 
   if (Object.keys(updates).length === 0) {

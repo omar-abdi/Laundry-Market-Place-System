@@ -2,8 +2,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
 import { useUserStore } from "@/app/userStore/user";
 
@@ -12,22 +11,35 @@ type SidebarProps = {
   onNavigate: () => void;
 };
 
-const navigation = [
-  { label: "Dashboard", href: "/userDashbraod" },
-  { label: "My Profile", href: "/userDashbraod/profile" },
-  { label: "All Users", href: "/userDashbraod/users/all" },
-];
-
 export default function Sidebar({
   mobileOpen,
   onNavigate,
 }: SidebarProps) {
   const pathname = usePathname();
+  const router = useRouter();
+
+  // User Store
   const user = useUserStore((state) => state.user);
   const logout = useUserStore((state) => state.logout);
   const loading = useUserStore((state) => state.loading);
-  const router = useRouter();
 
+  // Navigation Links
+  const navigation = [
+    { label: "Dashboard", href: "/userDashbraod" },
+    { label: "My Profile", href: "/userDashbraod/profile" },
+
+    // Admin only
+    ...(user?.isAdmin
+      ? [
+          {
+            label: "All Users",
+            href: "/userDashbraod/users/all",
+          },
+        ]
+      : []),
+  ];
+
+  // Logout
   const handleLogout = async () => {
     await logout();
     onNavigate();
@@ -72,16 +84,28 @@ export default function Sidebar({
 
       {/* User Information */}
       <div className="absolute bottom-5 left-5 right-5 border-t pt-5">
-        <Link href="/userDashbraod/profile" onClick={onNavigate}>
+        <Link
+          href="/userDashbraod/profile"
+          onClick={onNavigate}
+        >
           <p className="font-semibold text-slate-800">
             {user?.username || "User"}
           </p>
+
           <p className="truncate text-sm text-slate-500">
             {user?.email || ""}
           </p>
         </Link>
-        <button type="button" onClick={handleLogout} disabled={loading} className="mt-4 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-red-50 hover:text-red-600 disabled:opacity-50">
-          <LogOut className="h-4 w-4" /> {loading ? "Logging out…" : "Log out"}
+
+        {/* Logout Button */}
+        <button
+          type="button"
+          onClick={handleLogout}
+          disabled={loading}
+          className="mt-4 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
+        >
+          <LogOut className="h-4 w-4" />
+          {loading ? "Logging out..." : "Log out"}
         </button>
       </div>
     </aside>

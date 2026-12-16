@@ -101,7 +101,7 @@ export default function LaundriesPage() {
                     {laundry.address}
                   </p>
                   {laundry.description && <p className="mt-3 line-clamp-2 text-sm leading-6 text-slate-500">{laundry.description}</p>}
-                  <Link href={`/laundries/${laundry._id}`} className="mt-auto mt-5 inline-flex items-center justify-center rounded-xl bg-sky-900 px-4 py-3 text-sm font-bold text-slate-50 transition hover:bg-sky-800">
+                  <Link href={`/pages/laundries/${laundry._id}`} className="mt-auto mt-5 inline-flex items-center justify-center rounded-xl bg-sky-900 px-4 py-3 text-sm font-bold text-slate-50 transition hover:bg-sky-800">
                     View details and services
                   </Link>
                 </div>
