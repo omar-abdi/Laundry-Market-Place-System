@@ -95,7 +95,7 @@ export default function ProfilePage() {
   }, []);
 
   // Backend-ku wuxuu magaca ku soo celiyaa username field-kiisa.
-  const initial = user?.username.trim().charAt(0).toUpperCase() || "U";
+ const initial = user?.username?.trim()?.charAt(0)?.toUpperCase() || "U";
 
   return (
     <main className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-blue-50/70 px-4 py-8 sm:px-6 lg:px-8">
