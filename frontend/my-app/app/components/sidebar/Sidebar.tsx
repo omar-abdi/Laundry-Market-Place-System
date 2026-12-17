@@ -26,7 +26,7 @@ export default function Sidebar({
   // Navigation Links
   const navigation = [
     { label: "Dashboard", href: "/userDashbraod" },
-    { label: "My Orders", href: "/userDashbraod/orders" },
+    ...(!user?.isAdmin ? [{ label: "My Orders", href: "/userDashbraod/orders" }] : []),
     { label: "My Profile", href: "/userDashbraod/profile" },
 
     // Admin only
@@ -36,6 +36,10 @@ export default function Sidebar({
             label: "All Users",
             href: "/userDashbraod/users/all",
           },
+          { label: "Laundry Owners", href: "/userDashbraod/owners" },
+          { label: "Laundries", href: "/userDashbraod/laundries" },
+          { label: "Register Owner", href: "/userDashbraod/registerowner" },
+          { label: "Register Laundry", href: "/userDashbraod/registerlaundry" },
         ]
       : []),
   ];

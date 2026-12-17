@@ -12,6 +12,15 @@ type User = {
   isAdmin: boolean;
 };
 
+type SignupData = Pick<User, "username" | "email"> & {
+  password: string;
+  phone?: string;
+  address?: string;
+  gender?: User["gender"];
+};
+
+type LoginData = Pick<User, "email"> & { password: string };
+
 type UserStore = {
   user: User | null;
   hasHydrated: boolean;
@@ -19,8 +28,9 @@ type UserStore = {
   error: string | null;
 
   hydrateUser: () => void;
-  signup: (data: any) => Promise<void>;
-  login: (data: any) => Promise<void>;
+  signup: (data: SignupData) => Promise<boolean>;
+  login: (data: LoginData) => Promise<void>;
+  updateProfile: (data: Partial<Pick<User, "username" | "email" | "phone" | "address" | "gender">>) => Promise<User>;
   logout: () => Promise<void>;
 };
 
@@ -59,6 +69,7 @@ export const useUserStore = create<UserStore>((set) => ({
       );
 
       set({ loading: false });
+      return true;
     } catch (error) {
       set({
         error: axios.isAxiosError(error)
@@ -66,6 +77,28 @@ export const useUserStore = create<UserStore>((set) => ({
           : "Something went wrong",
         loading: false,
       });
+      return false;
+    }
+  },
+
+  updateProfile: async (data) => {
+    set({ loading: true, error: null });
+    try {
+      const response = await axios.put(
+        "http://localhost:8000/api/auth/me",
+        data,
+        { withCredentials: true }
+      );
+      const updatedUser = response.data.user as User;
+      localStorage.setItem("user", JSON.stringify(updatedUser));
+      set({ user: updatedUser, loading: false });
+      return updatedUser;
+    } catch (error) {
+      const message = axios.isAxiosError(error)
+        ? error.response?.data?.message || "Profile update failed"
+        : "Profile update failed";
+      set({ error: message, loading: false });
+      throw new Error(message);
     }
   },
 

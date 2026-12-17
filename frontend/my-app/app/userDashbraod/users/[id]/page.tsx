@@ -7,7 +7,7 @@ import { useUserStore } from "@/app/userStore/usermanaments";
 
 type UserDetails = {
   _id: string;
-  Name: string;
+  username: string;
   email: string;
   isAdmin: boolean;
   isActive: boolean;
@@ -55,7 +55,7 @@ export default function UserDetailsPage() {
     };
   }, [getAllUsers, id]);
 
-  const initials = user?.Name.trim()
+  const initials = user?.username.trim()
     .split(/\s+/)
     .slice(0, 2)
     .map((part) => part.charAt(0).toUpperCase())
@@ -143,7 +143,7 @@ export default function UserDetailsPage() {
                     User profile
                   </p>
                   <h1 className="mt-2 break-words text-3xl font-bold tracking-tight sm:text-4xl">
-                    {user.Name}
+                    {user.username}
                   </h1>
                   <p className="mt-2 break-all text-sm text-slate-300 sm:text-base">
                     {user.email}
@@ -191,7 +191,7 @@ export default function UserDetailsPage() {
                     Full name
                   </dt>
                   <dd className="mt-2 break-words font-semibold text-slate-900">
-                    {user.Name}
+                    {user.username}
                   </dd>
                 </div>
                 <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-5">

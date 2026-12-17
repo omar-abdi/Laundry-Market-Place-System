@@ -50,7 +50,7 @@ export default function SignupPage() {
       return;
     }
 
-    await signup({
+    const registered = await signup({
       username: formData.username.trim(),
       email: formData.email.trim(),
       password: formData.password,
@@ -59,9 +59,7 @@ export default function SignupPage() {
       ...(formData.gender ? { gender: formData.gender } : {}),
     });
 
-    if (useUserStore.getState().user) {
-      router.push("pages/login");
-    }
+    if (registered) router.replace("/pages/login");
   }
 
   const inputClass =

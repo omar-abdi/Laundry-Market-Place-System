@@ -21,8 +21,8 @@ export default function AllUsersPage() {
 
     return users.filter(
       (user) =>
-        user.Name.toLowerCase().includes(query) ||
-        user.email.toLowerCase().includes(query)
+        (typeof user.username === "string" && user.username.toLowerCase().includes(query)) ||
+        (typeof user.email === "string" && user.email.toLowerCase().includes(query))
     );
   }, [search, users]);
 
@@ -140,7 +140,10 @@ export default function AllUsersPage() {
           ) : (
             <div className="grid gap-4 p-5 sm:grid-cols-2 sm:p-7 lg:grid-cols-3">
               {filteredUsers.map((user) => {
-                const initials = user.Name.trim()
+                const displayName = typeof user.username === "string" && user.username.trim()
+                  ? user.username.trim()
+                  : typeof user.email === "string" ? user.email.split("@")[0] || "User" : "User";
+                const initials = displayName
                   .split(/\s+/)
                   .slice(0, 2)
                   .map((part) => part.charAt(0).toUpperCase())
@@ -157,7 +160,7 @@ export default function AllUsersPage() {
                       </div>
                       <div className="min-w-0">
                         <h3 className="truncate font-semibold text-slate-900">
-                          {user.Name}
+                          {displayName}
                         </h3>
                         <p className="mt-1 truncate text-sm text-slate-500">
                           {user.email}

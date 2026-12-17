@@ -1,7 +1,8 @@
 "use client";
 
 import axios from "axios";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { useUserStore } from "@/app/userStore/user";
 
 type UserProfile = {
   username: string;
@@ -10,13 +11,49 @@ type UserProfile = {
   address?: string;
   gender?: "male" | "female" | "other";
   isAdmin: boolean;
-  isActive: boolean;
+  isActive?: boolean;
 };
 
 export default function ProfilePage() {
+  const updateProfile = useUserStore((state) => state.updateProfile);
   const [user, setUser] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const [saved, setSaved] = useState(false);
+  const [form, setForm] = useState({ username: "", email: "", phone: "", address: "" });
+
+  function startEditing() {
+    if (!user) return;
+    setForm({ username: user.username, email: user.email, phone: user.phone || "", address: user.address || "" });
+    setSaveError("");
+    setSaved(false);
+    setEditing(true);
+  }
+
+  async function handleSave(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSaving(true);
+    setSaveError("");
+    setSaved(false);
+    try {
+      const updatedUser = await updateProfile({
+        username: form.username.trim(),
+        email: form.email.trim(),
+        phone: form.phone.trim(),
+        address: form.address.trim(),
+      });
+      setUser(updatedUser);
+      setEditing(false);
+      setSaved(true);
+    } catch (requestError) {
+      setSaveError(requestError instanceof Error ? requestError.message : "Profile update failed. Please try again.");
+    } finally {
+      setSaving(false);
+    }
+  }
 
   useEffect(() => {
     let active = true;
@@ -161,6 +198,7 @@ export default function ProfilePage() {
                 >
                   {user.isActive ? "Active" : "Inactive"}
                 </span>
+                <button type="button" onClick={startEditing} className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-200">Edit profile</button>
               </div>
             </div>
 
@@ -232,6 +270,23 @@ export default function ProfilePage() {
                   </dd>
                 </div>
               </dl>
+              {saved && <p role="status" className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">Profile-ka waa la cusboonaysiiyay.</p>}
+              {editing && (
+                <form onSubmit={handleSave} className="mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-5 sm:p-6">
+                  <h3 className="text-lg font-bold text-slate-900">Edit profile</h3>
+                  <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                    <label className="text-sm font-semibold text-slate-700">Full name<input required maxLength={100} value={form.username} onChange={(event) => setForm({ ...form, username: event.target.value })} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-blue-500" /></label>
+                    <label className="text-sm font-semibold text-slate-700">Email address<input required type="email" maxLength={254} value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-blue-500" /></label>
+                    <label className="text-sm font-semibold text-slate-700">Phone number<input type="tel" maxLength={30} value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-blue-500" /></label>
+                    <label className="text-sm font-semibold text-slate-700">Address<input maxLength={250} value={form.address} onChange={(event) => setForm({ ...form, address: event.target.value })} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-blue-500" /></label>
+                  </div>
+                  {saveError && <p role="alert" className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{saveError}</p>}
+                  <div className="mt-5 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                    <button type="button" onClick={() => setEditing(false)} className="rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-700">Cancel</button>
+                    <button type="submit" disabled={saving} className="rounded-xl bg-blue-700 px-5 py-3 text-sm font-bold text-white hover:bg-blue-800 disabled:opacity-60">{saving ? "Saving..." : "Save changes"}</button>
+                  </div>
+                </form>
+              )}
             </div>
           </section>
         ) : null}

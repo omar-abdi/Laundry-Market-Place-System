@@ -7,7 +7,7 @@ import generateToken from "../utilats/token.ts";
 // Register User
 
 export const registerUser = async (req: Request, res: Response) => {
-  const { username, email, password, isAdmin, phone, address, gender } = req.body;
+  const { username, email, password, phone, address, gender  } = req.body;
 
   try {
     // Check required fields
@@ -52,7 +52,8 @@ export const registerUser = async (req: Request, res: Response) => {
     const user = await UserModel.create({
       username: username.trim(),
       email: email.trim().toLowerCase(),
-      isAdmin: isAdmin || false,
+      // Privileges are never accepted from public signup input.
+      isAdmin: false,
       password: hashedPassword,
       ...(typeof phone === "string" ? { phone: phone.trim() } : {}),
       ...(typeof address === "string" ? { address: address.trim() } : {}),

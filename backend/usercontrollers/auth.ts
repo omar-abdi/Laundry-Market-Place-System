@@ -37,23 +37,24 @@ export const updateCurrentUser = async (req: Request, res: Response) => {
     });
   }
 
-  const { Name, email, phone, address, gender } = req.body;
+  const { username, Name, email, phone, address, gender } = req.body;
   const updates: {
-    Name?: string;
+    username?: string;
     email?: string;
     phone?: string;
     address?: string;
     gender?: "male" | "female" | "other";
   } = {};
 
-  if (Name !== undefined) {
-    if (typeof Name !== "string" || !Name.trim()) {
+  const submittedUsername = username ?? Name;
+  if (submittedUsername !== undefined) {
+    if (typeof submittedUsername !== "string" || !submittedUsername.trim()) {
       return res.status(400).json({
-        message: "Name must not be empty",
+        message: "Username must not be empty",
       });
     }
 
-    updates.Name = Name.trim();
+    updates.username = submittedUsername.trim();
   }
 
   if (email !== undefined) {
@@ -70,15 +71,15 @@ export const updateCurrentUser = async (req: Request, res: Response) => {
   }
 
   if (phone !== undefined) {
-    if (typeof phone !== "string" || !phone.trim()) {
-      return res.status(400).json({ message: "Phone must not be empty" });
+    if (typeof phone !== "string") {
+      return res.status(400).json({ message: "Phone must be text" });
     }
     updates.phone = phone.trim();
   }
 
   if (address !== undefined) {
-    if (typeof address !== "string" || !address.trim()) {
-      return res.status(400).json({ message: "Address must not be empty" });
+    if (typeof address !== "string") {
+      return res.status(400).json({ message: "Address must be text" });
     }
     updates.address = address.trim();
   }
