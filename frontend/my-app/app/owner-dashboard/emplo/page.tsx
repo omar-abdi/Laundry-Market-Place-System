@@ -10,6 +10,7 @@ import {
   Plus,
   Trash2,
   Eye,
+  Pencil,
 } from "lucide-react";
 
 type Employee = {
@@ -219,6 +220,14 @@ export default function EmployeesPage() {
                           className="rounded-lg p-2 text-sky-900 transition hover:bg-sky-50"
                         >
                           <Eye className="h-4 w-4" />
+                        </Link>
+
+                        <Link
+                          href={`/owner-dashboard/emplo/${employee._id}/edit`}
+                          title="Edit employee"
+                          className="rounded-lg p-2 text-emerald-700 transition hover:bg-emerald-50"
+                        >
+                          <Pencil className="h-4 w-4" />
                         </Link>
 
                         <button

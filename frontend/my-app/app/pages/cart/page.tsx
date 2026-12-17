@@ -42,8 +42,8 @@ export default function CartPage() {
           serviceId: item.serviceId,
           quantity: item.quantity,
           scheduledAt: pickupTime.toISOString(),
-          phone: phone.trim(),
-          address: address.trim(),
+          phone: (phone ?? user?.phone ?? "").trim(),
+          address: (address ?? user?.address ?? "").trim(),
           notes: notes.trim(),
         }, { withCredentials: true });
         removeFromCart(item.serviceId);

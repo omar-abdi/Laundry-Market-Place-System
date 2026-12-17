@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import axios from "axios";
-import { ArrowLeft, BriefcaseBusiness, Loader2, Mail, Phone, UserRound } from "lucide-react";
+import { ArrowLeft, BriefcaseBusiness, Loader2, Mail, Pencil, Phone, UserRound } from "lucide-react";
 
 type Employee = {
   _id: string;
@@ -82,6 +82,9 @@ export default function EmployeeDetailsPage() {
               <span className="mt-3 inline-flex rounded-full bg-emerald-50 px-3 py-1.5 text-sm font-bold capitalize text-emerald-700">{employee.status}</span>
             </div>
             <p className="text-xs text-slate-500 sm:col-span-2">Registered {new Date(employee.createdAt).toLocaleDateString()}</p>
+          </div>
+          <div className="border-t border-slate-100 px-5 py-4 sm:px-8">
+            <Link href={`/owner-dashboard/emplo/${employee._id}/edit`} className="inline-flex items-center gap-2 rounded-xl bg-sky-900 px-5 py-3 text-sm font-bold text-white transition hover:bg-sky-800"><Pencil className="h-4 w-4" /> Edit employee</Link>
           </div>
         </article>
       )}

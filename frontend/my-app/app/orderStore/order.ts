@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { persist } from "zustand/middleware";
 
 export type CartService = {
   serviceId: string;
@@ -18,7 +19,7 @@ type OrderStore = {
   clearCart: () => void;
 };
 
-export const useOrderStore = create<OrderStore>((set) => ({
+export const useOrderStore = create<OrderStore>()(persist((set) => ({
   items: [],
   addToCart: (service) => set((state) => {
     const existing = state.items.find((item) => item.serviceId === service.serviceId);
@@ -40,4 +41,9 @@ export const useOrderStore = create<OrderStore>((set) => ({
     items: state.items.filter((item) => item.serviceId !== serviceId),
   })),
   clearCart: () => set({ items: [] }),
+}), {
+  name: "laundry-market-cart",
+  // Navbar-ka ayaa soo celiya xogta marka browser-ku dhammeeyo hydration-ka.
+  skipHydration: true,
+  partialize: (state) => ({ items: state.items }),
 }));

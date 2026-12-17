@@ -39,6 +39,7 @@ export default function Navbar() {
   // Hydration-ka user-ka waxaa la sameeyaa browser-ka kadib render-ka isku midka ah.
   useEffect(() => {
     hydrateUser();
+    void useOrderStore.persist.rehydrate();
   }, [hydrateUser]);
 
   if (pathname.startsWith("/userDashbraod")) return null;
@@ -58,6 +59,7 @@ export default function Navbar() {
           <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-sky-900 text-slate-50 shadow-lg shadow-sky-900/15 transition duration-200 group-hover:-rotate-3 group-hover:scale-105">
             <Shirt className="h-5 w-5" />
           </span>
+          
           <span>
             <span className="block text-base font-extrabold tracking-tight text-sky-900 sm:text-lg">
               Laundry<span className="text-sky-500">Market</span>
