@@ -6,6 +6,7 @@ import {
   getEmployeeById,
   getMyEmployees,
   registerEmployee,
+  updateEmployee,
 } from "../empcontrollers/employees.ts";
 
 const router = Router();
@@ -37,6 +38,7 @@ router.use(authMiddleware, requireActiveOwner);
 router.get("/", getMyEmployees);
 router.get("/:id", getEmployeeById);
 router.post("/", registerEmployee);
+router.put("/:id", updateEmployee);
 router.delete("/:id", deleteEmployee);
 
 export default router;
