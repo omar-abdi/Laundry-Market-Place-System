@@ -1,10 +1,28 @@
+
 "use client";
 
 import axios from "axios";
-import { useCallback, useEffect, useState } from "react";
-import { ClipboardList, Loader2, RefreshCw } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  ClipboardList,
+  Loader2,
+  RefreshCw,
+  Search,
+  Clock3,
+  CheckCircle2,
+  Package,
+  Shirt,
+  UserRound,
+  MapPin,
+  Phone,
+  Mail,
+  CalendarDays,
+  ArrowRight,
+  XCircle,
+  Truck,
+  FileText,
+} from "lucide-react";
 
-// Xogta dalabka iyo macmiilka ee owner-ku u baahan yahay si uu u fuliyo adeegga.
 type OwnerOrder = {
   _id: string;
   customerName: string;
@@ -19,32 +37,69 @@ type OwnerOrder = {
   scheduledAt: string;
   createdAt: string;
   notes?: string;
-  status: "pending" | "accepted" | "in_progress" | "ready" | "completed" | "cancelled";
+  status:
+    | "pending"
+    | "accepted"
+    | "in_progress"
+    | "ready"
+    | "completed"
+    | "cancelled";
 };
 
-// Ficilladan ayaa qeexaya tallaabooyinka owner-ku ka qaadi karo xaalad kasta.
-const nextStatuses: Record<OwnerOrder["status"], { value: OwnerOrder["status"]; label: string }[]> = {
+type OrderStatus = OwnerOrder["status"];
+
+const nextStatuses: Record<
+  OrderStatus,
+  { value: OrderStatus; label: string }[]
+> = {
   pending: [
-    { value: "accepted", label: "Accept order" },
-    { value: "cancelled", label: "Cancel order" },
+    { value: "accepted", label: "Accept Order" },
+    { value: "cancelled", label: "Cancel Order" },
   ],
   accepted: [
-    { value: "in_progress", label: "Start processing" },
-    { value: "cancelled", label: "Cancel order" },
+    { value: "in_progress", label: "Start Processing" },
+    { value: "cancelled", label: "Cancel Order" },
   ],
-  in_progress: [{ value: "ready", label: "Mark ready" }],
-  ready: [{ value: "completed", label: "Mark completed" }],
+  in_progress: [{ value: "ready", label: "Mark as Ready" }],
+  ready: [{ value: "completed", label: "Complete Order" }],
   completed: [],
   cancelled: [],
 };
 
-const statusClass: Record<OwnerOrder["status"], string> = {
-  pending: "bg-amber-100 text-amber-800",
-  accepted: "bg-blue-100 text-blue-800",
-  in_progress: "bg-indigo-100 text-indigo-800",
-  ready: "bg-emerald-100 text-emerald-800",
-  completed: "bg-slate-100 text-slate-700",
-  cancelled: "bg-red-100 text-red-800",
+const statusInfo: Record<
+  OrderStatus,
+  { label: string; color: string; dot: string }
+> = {
+  pending: {
+    label: "Pending",
+    color: "bg-amber-50 text-amber-700 ring-amber-200",
+    dot: "bg-amber-500",
+  },
+  accepted: {
+    label: "Accepted",
+    color: "bg-blue-50 text-blue-700 ring-blue-200",
+    dot: "bg-blue-500",
+  },
+  in_progress: {
+    label: "In Progress",
+    color: "bg-indigo-50 text-indigo-700 ring-indigo-200",
+    dot: "bg-indigo-500",
+  },
+  ready: {
+    label: "Ready for Pickup",
+    color: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+    dot: "bg-emerald-500",
+  },
+  completed: {
+    label: "Completed",
+    color: "bg-slate-100 text-slate-700 ring-slate-200",
+    dot: "bg-slate-500",
+  },
+  cancelled: {
+    label: "Cancelled",
+    color: "bg-red-50 text-red-700 ring-red-200",
+    dot: "bg-red-500",
+  },
 };
 
 const priceUnit: Record<OwnerOrder["priceType"], string> = {
@@ -53,26 +108,48 @@ const priceUnit: Record<OwnerOrder["priceType"], string> = {
   fixed: "fixed price",
 };
 
+const formatDate = (value: string) => {
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return "Date unavailable";
+
+  return new Intl.DateTimeFormat("en-US", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Africa/Mogadishu",
+  }).format(date);
+};
+
+const formatAmount = (amount: number) =>
+  amount.toLocaleString("en-US", {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  });
+
 export default function OwnerOrdersPage() {
   const [orders, setOrders] = useState<OwnerOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [search, setSearch] = useState("");
+  const [filterStatus, setFilterStatus] = useState("all");
 
-  // Backend-ku wuxuu hubiyaa in owner-ku helo kaliya dalabyada laundry-giisa.
   const loadOrders = useCallback(async () => {
     setLoading(true);
     setError("");
+
     try {
       const response = await axios.get<{ orders: OwnerOrder[] }>(
         "http://localhost:8000/api/orders/owner",
         { withCredentials: true }
       );
+
       setOrders(response.data.orders || []);
     } catch (requestError: unknown) {
       setError(
         axios.isAxiosError(requestError)
-          ? requestError.response?.data?.message || "Could not load customer orders."
+          ? requestError.response?.data?.message ||
+              "Could not load customer orders."
           : "Could not load customer orders."
       );
     } finally {
@@ -80,28 +157,34 @@ export default function OwnerOrdersPage() {
     }
   }, []);
 
-  // Dalabyada waxaa la soo qaadaa marka owner-ku furo boggan.
   useEffect(() => {
     void loadOrders();
   }, [loadOrders]);
 
-  // U dir xaaladda cusub backend-ka, kadibna cusboonaysii safka dalabka.
-  async function changeStatus(orderId: string, status: OwnerOrder["status"]) {
+  async function changeStatus(
+    orderId: string,
+    status: OwnerOrder["status"]
+  ) {
     setUpdatingOrderId(orderId);
     setError("");
+
     try {
       const response = await axios.patch<{ order: OwnerOrder }>(
         `http://localhost:8000/api/orders/${orderId}/status`,
         { status },
         { withCredentials: true }
       );
+
       setOrders((currentOrders) =>
-        currentOrders.map((order) => order._id === orderId ? response.data.order : order)
+        currentOrders.map((order) =>
+          order._id === orderId ? response.data.order : order
+        )
       );
     } catch (requestError: unknown) {
       setError(
         axios.isAxiosError(requestError)
-          ? requestError.response?.data?.message || "Could not update order status."
+          ? requestError.response?.data?.message ||
+              "Could not update order status."
           : "Could not update order status."
       );
     } finally {
@@ -109,118 +192,472 @@ export default function OwnerOrdersPage() {
     }
   }
 
+  const totalOrders = orders.length;
+  const pendingOrders = orders.filter(
+    (order) => order.status === "pending"
+  ).length;
+  const processingOrders = orders.filter(
+    (order) =>
+      order.status === "accepted" || order.status === "in_progress"
+  ).length;
+  const completedOrders = orders.filter(
+    (order) => order.status === "completed"
+  ).length;
+
+  const filteredOrders = useMemo(() => {
+    return orders.filter((order) => {
+      const searchText = search.toLowerCase().trim();
+
+      const matchesSearch =
+        order.customerName.toLowerCase().includes(searchText) ||
+        order._id.toLowerCase().includes(searchText) ||
+        order.serviceName.toLowerCase().includes(searchText);
+
+      const matchesStatus =
+        filterStatus === "all" || order.status === filterStatus;
+
+      return matchesSearch && matchesStatus;
+    });
+  }, [orders, search, filterStatus]);
+
   return (
-    <main className="mx-auto max-w-6xl">
-      {/* Cinwaanka bogga iyo badhanka dib-u-cusboonaysiinta. */}
-      <header className="mb-7 flex flex-col gap-4 rounded-3xl bg-gradient-to-br from-blue-700 to-indigo-800 p-6 text-white shadow-lg shadow-blue-900/10 sm:flex-row sm:items-center sm:justify-between sm:p-9">
-        <div>
-          <p className="text-base font-semibold uppercase tracking-[0.14em] text-blue-100">Owner workspace</p>
-          <h1 className="mt-2 text-4xl font-bold tracking-tight sm:text-5xl">Customer Orders</h1>
-          <p className="mt-3 text-base leading-7 text-blue-100">Review customer details and move orders through each step.</p>
-        </div>
-        <button
-          type="button"
-          onClick={() => void loadOrders()}
-          disabled={loading}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-white/15 px-5 py-3.5 text-base font-bold text-white transition hover:bg-white/25 disabled:opacity-60"
-        >
-          <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-          Refresh
-        </button>
-      </header>
+    <main className="min-h-screen bg-slate-50 px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+      <div className="mx-auto max-w-7xl">
 
-      {/* Loading iyo khaladaadka API-ga. */}
-      {loading ? (
-        <div className="flex min-h-64 items-center justify-center rounded-3xl border border-slate-200 bg-white">
-          <Loader2 className="h-8 w-8 animate-spin text-blue-700" aria-label="Loading orders" />
-        </div>
-      ) : error ? (
-        <div role="alert" className="mb-5 rounded-2xl border border-red-200 bg-red-50 p-5 text-sm font-medium text-red-700">
-          {error}
-        </div>
-      ) : null}
-
-      {/* Haddii aysan jirin dalabyo, owner-ku wuxuu arkaa fariin cad. */}
-      {!loading && !error && orders.length === 0 && (
-        <section className="rounded-3xl border border-slate-200 bg-white px-6 py-14 text-center shadow-sm">
-          <ClipboardList className="mx-auto h-10 w-10 text-blue-700" />
-          <h2 className="mt-4 text-2xl font-bold text-slate-900">No customer orders yet</h2>
-          <p className="mt-2 text-base text-slate-500">New orders for your laundry will appear here.</p>
-        </section>
-      )}
-
-      {/* Kaarka order kasta wuxuu isku daraa xogta macmiilka iyo adeegga la dalbaday. */}
-      {!loading && orders.length > 0 && (
-        <section className="space-y-5">
-          {orders.map((order) => (
-            <article key={order._id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-              <div className="flex flex-col gap-4 border-b border-slate-100 p-6 sm:flex-row sm:items-center sm:justify-between sm:px-7">
-                <div>
-                  {/* Adeeggu waa cinwaanka order-ka; aqoonsiga waxaa loo akhrin karaa si ka yar. */}
-                  <p className="text-sm font-semibold uppercase tracking-wide text-slate-500">Order #{order._id}</p>
-                  <h2 className="mt-1.5 text-2xl font-bold text-slate-900">{order.serviceName}</h2>
-                </div>
-                <div className="flex items-center justify-between gap-4 sm:justify-end">
-                  <span className={`rounded-full px-3.5 py-1.5 text-sm font-bold capitalize ${statusClass[order.status]}`}>
-                    {order.status.replace("_", " ")}
-                  </span>
-                  <span className="text-xl font-extrabold text-slate-900 sm:text-2xl">
-                    {order.totalPrice.toLocaleString("en-US", { maximumFractionDigits: 2 })}
-                  </span>
-                </div>
+        {/* Page Header */}
+        <header className="mb-8 overflow-hidden rounded-3xl bg-gradient-to-br from-blue-700 via-blue-700 to-indigo-900 p-7 text-white shadow-xl shadow-blue-900/10 sm:p-10">
+          <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
+            <div>
+              <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-2 text-sm font-bold uppercase tracking-wider text-blue-100">
+                <ClipboardList size={14} />
+                Owner Workspace
               </div>
 
-              {/* Macmiilka waxaa la tusayaa xogta uu ku qoray dalabkan. */}
-              <div className="grid gap-7 p-6 text-base sm:grid-cols-2 sm:p-7 lg:grid-cols-3">
-                <div>
-                  {/* Xogta macmiilka waa muhiim, sidaas darteed qoraal muuqda ayaa loo adeegsadaa. */}
-                  <h3 className="text-sm font-bold uppercase tracking-wide text-slate-500">Customer</h3>
-                  <p className="mt-2 text-lg font-semibold leading-6 text-slate-900">{order.customerName}</p>
-                  <a href={`mailto:${order.customerEmail}`} className="mt-1.5 block break-all text-base leading-6 text-blue-700 hover:underline">{order.customerEmail}</a>
-                  <a href={`tel:${order.customerPhone}`} className="mt-1.5 block text-base leading-6 text-blue-700 hover:underline">{order.customerPhone}</a>
-                </div>
+              <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl">
+                Customer Orders
+              </h1>
 
-                {/* Cinwaanka, waqtiga pickup-ka iyo tirada order-ka. */}
-                <div>
-                  <h3 className="text-sm font-bold uppercase tracking-wide text-slate-500">Pickup details</h3>
-                  <p className="mt-2 text-base font-semibold leading-6 text-slate-900">{order.deliveryAddress}</p>
-                  <p className="mt-1.5 text-base leading-6 text-slate-600">{new Date(order.scheduledAt).toLocaleString()}</p>
-                  <p className="mt-1.5 text-base leading-6 text-slate-600">{order.quantity} {priceUnit[order.priceType]}</p>
-                </div>
+              <p className="mt-3 max-w-2xl text-base leading-7 text-blue-100 sm:text-lg">
+                Manage customer bookings, review order details and track every
+                stage of your laundry service.
+              </p>
+            </div>
 
-                {/* Qiimaha waqtiga la dalbaday iyo tilmaamaha macmiilka. */}
-                <div>
-                  <h3 className="text-sm font-bold uppercase tracking-wide text-slate-500">Order information</h3>
-                  <p className="mt-2 text-base leading-6 text-slate-700">Unit price: {order.price.toLocaleString("en-US", { maximumFractionDigits: 2 })} / {priceUnit[order.priceType]}</p>
-                  <p className="mt-1.5 text-base leading-6 text-slate-700">Placed: {new Date(order.createdAt).toLocaleString()}</p>
-                  {order.notes && <p className="mt-3 rounded-lg bg-slate-50 p-3 text-base leading-6 text-slate-600">Note: {order.notes}</p>}
-                </div>
-              </div>
+            <button
+              type="button"
+              onClick={() => void loadOrders()}
+              disabled={loading}
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-6 py-3.5 text-base font-bold text-white transition hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <RefreshCw
+                size={17}
+                className={loading ? "animate-spin" : ""}
+              />
+              Refresh Orders
+            </button>
+          </div>
 
-              {/* Badhannada hoose waxay raacayaan status transitions-ka backend-ka. */}
-              {nextStatuses[order.status].length > 0 && (
-                <div className="flex flex-wrap gap-3 border-t border-slate-100 bg-slate-50/70 px-5 py-4 sm:px-6">
-                  {nextStatuses[order.status].map((nextStatus) => (
-                    <button
-                      key={nextStatus.value}
-                      type="button"
-                      onClick={() => void changeStatus(order._id, nextStatus.value)}
-                      disabled={updatingOrderId === order._id}
-                      className={`rounded-xl px-5 py-3 text-base font-bold transition disabled:opacity-50 ${
-                        nextStatus.value === "cancelled"
-                          ? "border border-red-200 bg-white text-red-700 hover:bg-red-50"
-                          : "bg-blue-700 text-white hover:bg-blue-800"
-                      }`}
+          <div className="mt-8 flex flex-wrap gap-5 border-t border-white/15 pt-6 text-base text-blue-100">
+            <span className="flex items-center gap-2">
+              <CheckCircle2 size={16} />
+              Order Management
+            </span>
+            <span className="flex items-center gap-2">
+              <Truck size={16} />
+              Service Tracking
+            </span>
+          </div>
+        </header>
+
+        {/* Error Message */}
+        {error && (
+          <div
+            role="alert"
+            className="mb-6 flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 p-5 text-base font-medium text-red-700"
+          >
+            <XCircle size={19} className="mt-0.5 shrink-0" />
+            <p>{error}</p>
+          </div>
+        )}
+
+        {/* Summary Cards */}
+        {!loading && (
+          <section className="mb-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+            {[
+              {
+                label: "Total Orders",
+                value: totalOrders,
+                icon: ClipboardList,
+                color: "bg-blue-50 text-blue-600",
+              },
+              {
+                label: "Pending Orders",
+                value: pendingOrders,
+                icon: Clock3,
+                color: "bg-amber-50 text-amber-600",
+              },
+              {
+                label: "In Progress",
+                value: processingOrders,
+                icon: Package,
+                color: "bg-indigo-50 text-indigo-600",
+              },
+              {
+                label: "Completed",
+                value: completedOrders,
+                icon: CheckCircle2,
+                color: "bg-emerald-50 text-emerald-600",
+              },
+            ].map((item) => {
+              const Icon = item.icon;
+
+              return (
+                <div
+                  key={item.label}
+                  className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+                >
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-base font-medium text-slate-500">
+                        {item.label}
+                      </p>
+                      <p className="mt-3 text-4xl font-extrabold tracking-tight text-slate-900">
+                        {item.value}
+                      </p>
+                    </div>
+
+                    <div
+                      className={`flex h-12 w-12 items-center justify-center rounded-xl ${item.color}`}
                     >
-                      {updatingOrderId === order._id ? "Updating…" : nextStatus.label}
-                    </button>
-                  ))}
+                      <Icon size={23} />
+                    </div>
+                  </div>
                 </div>
-              )}
-            </article>
-          ))}
+              );
+            })}
+          </section>
+        )}
+
+        {/* Search and Filters */}
+        <section className="mb-7 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+              <h2 className="text-xl font-bold text-slate-900">
+                All Customer Orders
+              </h2>
+              <p className="mt-1.5 text-base text-slate-500">
+                Search and filter your laundry bookings.
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <div className="relative sm:min-w-64">
+                <Search
+                  size={18}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="Search customer or order..."
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3.5 pl-11 pr-4 text-base text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10"
+                />
+              </div>
+
+              <select
+                value={filterStatus}
+                onChange={(event) => setFilterStatus(event.target.value)}
+                className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-base font-medium text-slate-700 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
+              >
+                <option value="all">All Statuses</option>
+                <option value="pending">Pending</option>
+                <option value="accepted">Accepted</option>
+                <option value="in_progress">In Progress</option>
+                <option value="ready">Ready</option>
+                <option value="completed">Completed</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+            </div>
+          </div>
         </section>
-      )}
+
+        {/* Loading */}
+        {loading ? (
+          <div className="flex min-h-80 flex-col items-center justify-center gap-4 rounded-3xl border border-slate-200 bg-white">
+            <Loader2 className="h-9 w-9 animate-spin text-blue-600" />
+            <p className="text-base font-medium text-slate-500">
+              Loading customer orders...
+            </p>
+          </div>
+        ) : filteredOrders.length === 0 ? (
+          /* Empty State */
+          <section className="rounded-3xl border border-slate-200 bg-white px-6 py-20 text-center shadow-sm">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
+              <ClipboardList size={30} />
+            </div>
+
+            <h2 className="mt-6 text-2xl font-bold text-slate-900">
+              {orders.length === 0
+                ? "No customer orders yet"
+                : "No matching orders"}
+            </h2>
+
+            <p className="mx-auto mt-3 max-w-md text-base leading-7 text-slate-500">
+              {orders.length === 0
+                ? "New bookings from your customers will appear here."
+                : "Try changing your search or selecting another status."}
+            </p>
+
+            {orders.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch("");
+                  setFilterStatus("all");
+                }}
+                className="mt-6 rounded-xl bg-blue-600 px-6 py-3.5 text-base font-bold text-white transition hover:bg-blue-700"
+              >
+                Clear Filters
+              </button>
+            )}
+          </section>
+        ) : (
+          /* Orders List */
+          <section className="space-y-6">
+            <div className="flex items-center justify-between">
+              <p className="text-base text-slate-500">
+                Showing{" "}
+                <span className="font-bold text-slate-900">
+                  {filteredOrders.length}
+                </span>{" "}
+                of {orders.length} orders
+              </p>
+            </div>
+
+            {filteredOrders.map((order) => {
+              const status = statusInfo[order.status];
+              const actions = nextStatuses[order.status];
+
+              return (
+                <article
+                  key={order._id}
+                  className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md"
+                >
+                  {/* Order Header */}
+                  <div className="flex flex-col justify-between gap-4 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:p-6">
+                    <div className="flex min-w-0 items-center gap-4">
+                      <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                        <Shirt size={27} />
+                      </div>
+
+                      <div className="min-w-0">
+                        <p className="break-all text-sm font-semibold text-slate-400">
+                          ORDER #{order._id}
+                        </p>
+                        <h3 className="mt-1.5 text-2xl font-bold text-slate-900">
+                          {order.serviceName}
+                        </h3>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-4 sm:justify-end">
+                      <span
+                        className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold ring-1 ${status.color}`}
+                      >
+                        <span className={`h-2 w-2 rounded-full ${status.dot}`} />
+                        {status.label}
+                      </span>
+
+                      <div className="text-right">
+                        <p className="text-sm font-medium text-slate-500">Order Total</p>
+                        <p className="text-3xl font-extrabold text-slate-900">
+                          {formatAmount(order.totalPrice)}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="p-6 sm:p-7">
+                    <div className="grid gap-5 lg:grid-cols-3">
+
+                      {/* Customer */}
+                      <div className="rounded-xl bg-slate-50 p-5 sm:p-6">
+                        <div className="mb-4 flex items-center gap-2">
+                          <UserRound size={19} className="text-blue-600" />
+                          <h4 className="text-base font-bold text-slate-800">
+                            Customer Details
+                          </h4>
+                        </div>
+
+                        <p className="text-lg font-bold text-slate-900">
+                          {order.customerName}
+                        </p>
+
+                        <a
+                          href={`mailto:${order.customerEmail}`}
+                          className="mt-4 flex items-center gap-2 break-all text-base text-slate-600 transition hover:text-blue-600"
+                        >
+                          <Mail size={15} className="shrink-0" />
+                          {order.customerEmail}
+                        </a>
+
+                        <a
+                          href={`tel:${order.customerPhone}`}
+                          className="mt-3 flex items-center gap-2 text-base text-slate-600 transition hover:text-blue-600"
+                        >
+                          <Phone size={15} className="shrink-0" />
+                          {order.customerPhone}
+                        </a>
+                      </div>
+
+                      {/* Pickup Details */}
+                      <div className="rounded-xl bg-slate-50 p-5 sm:p-6">
+                        <div className="mb-4 flex items-center gap-2">
+                          <Truck size={19} className="text-blue-600" />
+                          <h4 className="text-base font-bold text-slate-800">
+                            Pickup Details
+                          </h4>
+                        </div>
+
+                        <div className="flex items-start gap-2">
+                          <MapPin
+                            size={16}
+                            className="mt-0.5 shrink-0 text-slate-400"
+                          />
+                          <p className="text-base font-medium leading-7 text-slate-800">
+                            {order.deliveryAddress}
+                          </p>
+                        </div>
+
+                        <div className="mt-5 flex items-start gap-3">
+                          <CalendarDays
+                            size={16}
+                            className="mt-0.5 shrink-0 text-slate-400"
+                          />
+                          <div>
+                            <p className="text-sm font-medium text-slate-500">
+                              Scheduled Pickup
+                            </p>
+                            <p className="mt-1.5 text-base font-semibold text-slate-800">
+                              {formatDate(order.scheduledAt)}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Order Information */}
+                      <div className="rounded-xl bg-slate-50 p-5 sm:p-6">
+                        <div className="mb-4 flex items-center gap-2">
+                          <Package size={19} className="text-blue-600" />
+                          <h4 className="text-base font-bold text-slate-800">
+                            Order Information
+                          </h4>
+                        </div>
+
+                        <div className="space-y-4">
+                          <div className="flex justify-between gap-3 text-base">
+                            <span className="text-slate-500">Quantity</span>
+                            <span className="font-semibold text-slate-800">
+                              {order.quantity} {priceUnit[order.priceType]}
+                            </span>
+                          </div>
+
+                          <div className="flex justify-between gap-3 text-base">
+                            <span className="text-slate-500">Unit Price</span>
+                            <span className="font-semibold text-slate-800">
+                              {formatAmount(order.price)} /{" "}
+                              {priceUnit[order.priceType]}
+                            </span>
+                          </div>
+
+                          <div className="flex justify-between gap-3 text-base">
+                            <span className="text-slate-500">Placed</span>
+                            <span className="text-right font-semibold text-slate-800">
+                              {formatDate(order.createdAt)}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Customer Note */}
+                    {order.notes && (
+                      <div className="mt-6 flex items-start gap-3 rounded-xl border border-blue-100 bg-blue-50/70 p-5">
+                        <FileText
+                          size={18}
+                          className="mt-0.5 shrink-0 text-blue-600"
+                        />
+                        <div>
+                          <p className="text-sm font-bold uppercase tracking-wider text-blue-700">
+                            Customer Instructions
+                          </p>
+                          <p className="mt-2 text-base leading-7 text-slate-700">
+                            {order.notes}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Status Actions */}
+                  <div className="flex flex-col gap-3 border-t border-slate-100 bg-slate-50/80 px-6 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-7">
+                    <div className="flex items-center gap-2 text-base text-slate-500">
+                      <Clock3 size={16} />
+                      <span>Order status: </span>
+                      <span className="font-bold text-slate-800">
+                        {status.label}
+                      </span>
+                    </div>
+
+                    {actions.length > 0 ? (
+                      <div className="flex flex-wrap gap-2">
+                        {actions.map((action) => {
+                          const isCancel = action.value === "cancelled";
+
+                          return (
+                            <button
+                              key={action.value}
+                              type="button"
+                              onClick={() =>
+                                void changeStatus(order._id, action.value)
+                              }
+                              disabled={updatingOrderId === order._id}
+                              className={`inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-base font-bold transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                                isCancel
+                                  ? "border border-red-200 bg-white text-red-600 hover:bg-red-50"
+                                  : "bg-blue-600 text-white shadow-sm hover:bg-blue-700"
+                              }`}
+                            >
+                              {updatingOrderId === order._id ? (
+                                <Loader2 size={16} className="animate-spin" />
+                              ) : isCancel ? (
+                                <XCircle size={16} />
+                              ) : (
+                                <ArrowRight size={16} />
+                              )}
+
+                              {updatingOrderId === order._id
+                                ? "Updating..."
+                                : action.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <span className="text-base font-semibold text-slate-500">
+                        {order.status === "completed"
+                          ? "This order is completed."
+                          : "This order is cancelled."}
+                      </span>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </section>
+        )}
+      </div>
     </main>
   );
 }

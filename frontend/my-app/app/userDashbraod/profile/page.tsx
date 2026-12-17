@@ -4,8 +4,11 @@ import axios from "axios";
 import { useEffect, useState } from "react";
 
 type UserProfile = {
-  Name: string;
+  username: string;
   email: string;
+  phone?: string;
+  address?: string;
+  gender?: "male" | "female" | "other";
   isAdmin: boolean;
   isActive: boolean;
 };
@@ -54,7 +57,8 @@ export default function ProfilePage() {
     };
   }, []);
 
-  const initial = user?.Name.trim().charAt(0).toUpperCase() || "U";
+  // Backend-ku wuxuu magaca ku soo celiyaa username field-kiisa.
+  const initial = user?.username.trim().charAt(0).toUpperCase() || "U";
 
   return (
     <main className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-blue-50/70 px-4 py-8 sm:px-6 lg:px-8">
@@ -132,7 +136,7 @@ export default function ProfilePage() {
                   Your account
                 </p>
                 <h2 className="mt-1 break-words text-2xl font-bold text-slate-900">
-                  {user.Name}
+                  {user.username}
                 </h2>
                 <p className="mt-1 break-all text-sm text-slate-500">
                   {user.email}
@@ -176,7 +180,7 @@ export default function ProfilePage() {
                     Full name
                   </dt>
                   <dd className="mt-2 break-words font-semibold text-slate-900">
-                    {user.Name}
+                    {user.username}
                   </dd>
                 </div>
                 <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-5">
@@ -185,6 +189,30 @@ export default function ProfilePage() {
                   </dt>
                   <dd className="mt-2 break-all font-semibold text-slate-900">
                     {user.email}
+                  </dd>
+                </div>
+                <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-5">
+                  <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    Phone number
+                  </dt>
+                  <dd className="mt-2 break-words font-semibold text-slate-900">
+                    {user.phone || "Not added"}
+                  </dd>
+                </div>
+                <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-5">
+                  <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    Address
+                  </dt>
+                  <dd className="mt-2 break-words font-semibold text-slate-900">
+                    {user.address || "Not added"}
+                  </dd>
+                </div>
+                <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-5">
+                  <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    Gender
+                  </dt>
+                  <dd className="mt-2 capitalize font-semibold text-slate-900">
+                    {user.gender || "Not added"}
                   </dd>
                 </div>
                 <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-5">

@@ -2,6 +2,9 @@
 import type { Request, Response } from "express";
 import ownerModel from "../ownerModal/owner.ts";
 import laundryModel from "../laundryModal/laundry.modal.ts";
+import EmployeeModel from "../empolyee.modal/emp.modal.ts";
+import ServiceModel from "../ServiceModel/service.ts";
+import OrderModel from "../OrderModel/order.ts";
 // Get My Owner Profile
 export const getMyOwnerProfile = async (
   req: Request,
@@ -127,6 +130,13 @@ export const getOwnerDashboardSummary = async (
       });
     }
 
+    // Saddexda tiro waxaa hal mar looga soo tirinayaa xogta owner-kan iyo laundry-giisa.
+    const [totalEmployees, totalOrders, totalServices] = await Promise.all([
+      EmployeeModel.countDocuments({ ownerId: owner._id }),
+      OrderModel.countDocuments({ laundryId: laundry._id }),
+      ServiceModel.countDocuments({ laundryId: laundry._id }),
+    ]);
+
     return res.status(200).json({
       message: "Dashboard summary retrieved successfully",
       owner: {
@@ -141,6 +151,11 @@ export const getOwnerDashboardSummary = async (
         email: laundry.email,
         address: laundry.address,
         status: laundry.status,
+      },
+      totals: {
+        totalEmployees,
+        totalOrders,
+        totalServices,
       },
     });
 

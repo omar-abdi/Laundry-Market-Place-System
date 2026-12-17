@@ -14,23 +14,39 @@ type User = {
 
 type UserStore = {
   user: User | null;
+  hasHydrated: boolean;
   loading: boolean;
   error: string | null;
 
+  hydrateUser: () => void;
   signup: (data: any) => Promise<void>;
   login: (data: any) => Promise<void>;
   logout: () => Promise<void>;
 };
 
 export const useUserStore = create<UserStore>((set) => ({
-  user: JSON.parse(
-    typeof window !== "undefined"
-      ? localStorage.getItem("user") || "null"
-      : "null"
-  ),
+  // Server iyo browser labaduba user madhan ayay ku bilaabaan si HTML-koodu isugu ekaado.
+  user: null,
+  hasHydrated: false,
 
   loading: false,
   error: null,
+
+  // Browser-ka ayaa localStorage akhriya kaddib marka render-kii hore dhammaado.
+  hydrateUser: () => {
+    if (typeof window === "undefined") return;
+
+    try {
+      const savedUser = localStorage.getItem("user");
+      set({
+        user: savedUser ? JSON.parse(savedUser) as User : null,
+        hasHydrated: true,
+      });
+    } catch {
+      localStorage.removeItem("user");
+      set({ user: null, hasHydrated: true });
+    }
+  },
 
   // SIGNUP
   signup: async (data) => {
@@ -71,6 +87,7 @@ export const useUserStore = create<UserStore>((set) => ({
 
       set({
         user: response.data.user,
+        hasHydrated: true,
         loading: false,
       });
     } catch (error) {
@@ -98,6 +115,7 @@ export const useUserStore = create<UserStore>((set) => ({
 
       set({
         user: null,
+        hasHydrated: true,
         loading: false,
       });
     } catch (error) {
@@ -105,6 +123,7 @@ export const useUserStore = create<UserStore>((set) => ({
       localStorage.removeItem("user");
       set({
         user: null,
+        hasHydrated: true,
         error: axios.isAxiosError(error)
           ? error.response?.data?.message || "Logout failed"
           : "Logout failed",

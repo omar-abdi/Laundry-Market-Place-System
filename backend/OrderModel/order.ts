@@ -60,8 +60,14 @@ const orderSchema = new mongoose.Schema<Order>(
       enum: ["per_item", "per_kg", "fixed"],
       required: true,
     },
-    quantity: { type: Number, required: true, min: 0.01 },
-    totalPrice: { type: Number, required: true, min: 0 },
+    quantity: {
+       type: Number, 
+       required: true,
+        min: 0.01 },
+    totalPrice: {
+       type: Number, 
+       required: true, 
+       min: 0 },
     scheduledAt: { type: Date, required: true },
     notes: { type: String, trim: true, maxlength: 1000 },
     status: {

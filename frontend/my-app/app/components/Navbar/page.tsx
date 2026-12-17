@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Building2,
   ChevronDown,
@@ -11,25 +11,35 @@ import {
   LayoutGrid,
   LogOut,
   Menu,
+  ShoppingCart,
   Shirt,
   X,
 } from "lucide-react";
 import { useUserStore } from "../../userStore/user";
+import { useOrderStore } from "../../orderStore/order";
 
 const navigation = [
   { label: "Laundries", href: "/pages/laundries", icon: Building2 },
   { label: "Services", href: "/pages/services", icon: Shirt },
+ 
   { label: "Details", href: "/pages/services#details", icon: LayoutGrid },
   { label: "About", href: "/#about", icon: Info },
   { label: "System", href: "/#system", icon: LayoutGrid },
   { label: "Help", href: "/#help", icon: CircleHelp },
+   { label: "Cart", href: "/pages/cart", icon: ShoppingCart },
 ];
 
 export default function Navbar() {
-  const { user, logout, loading } = useUserStore();
+  const { user, logout, loading, hydrateUser } = useUserStore();
+  const cartCount = useOrderStore((state) => state.items.reduce((count, item) => count + item.quantity, 0));
   const router = useRouter();
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
+
+  // Hydration-ka user-ka waxaa la sameeyaa browser-ka kadib render-ka isku midka ah.
+  useEffect(() => {
+    hydrateUser();
+  }, [hydrateUser]);
 
   if (pathname.startsWith("/userDashbraod")) return null;
 
@@ -71,7 +81,7 @@ export default function Navbar() {
                     : "text-slate-600 hover:bg-white hover:text-sky-900"
                 }`}
               >
-                {label}
+                <span className="inline-flex items-center gap-1.5">{label}{label === "Cart" && cartCount > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-sky-900 px-1 text-[10px] text-white">{cartCount}</span>}</span>
               </Link>
             );
           })}
@@ -135,7 +145,7 @@ export default function Navbar() {
                 className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-slate-700 transition hover:bg-white hover:text-sky-900"
               >
                 <Icon className="h-[18px] w-[18px] text-sky-900" />
-                {label}
+                <span className="flex flex-1 items-center justify-between">{label}{label === "Cart" && cartCount > 0 && <span className="rounded-full bg-sky-900 px-2 py-0.5 text-xs text-white">{cartCount}</span>}</span>
               </Link>
             ))}
             <div className="mt-3 flex gap-3 border-t border-slate-200 pt-4">
