@@ -5,6 +5,7 @@ import ServiceModel from "../ServiceModel/service.ts";
 import LaundryModel from "../laundryModal/laundry.modal.ts";
 import UserModel from "../userModels/user.ts";
 import OwnerModel from "../ownerModal/owner.ts";
+import NotificationModel from "../NotificationModel/notification.ts";
 
 const isValidId = (id: unknown): id is string =>
   typeof id === "string" && mongoose.Types.ObjectId.isValid(id);
@@ -60,7 +61,7 @@ export const createOrder = async (req: Request, res: Response): Promise<void> =>
       return;
     }
 
-    const laundry = await LaundryModel.exists({ _id: service.laundryId, status: "active" });
+    const laundry = await LaundryModel.findOne({ _id: service.laundryId, status: "active" }).select("ownerId");
     if (!laundry) {
       res.status(404).json({ message: "Laundry is not available" });
       return;
@@ -95,6 +96,27 @@ export const createOrder = async (req: Request, res: Response): Promise<void> =>
       ...(typeof notes === "string" && notes.trim() ? { notes: notes.trim() } : {}),
       status: "pending",
     });
+
+    try {
+      const owner = await OwnerModel.findOne({
+        _id: laundry.ownerId,
+        status: "active",
+      }).select("userId");
+
+      if (owner) {
+        await NotificationModel.create({
+          ownerUserId: owner.userId,
+          laundryId: laundry._id,
+          orderId: order._id,
+          type: "new_order",
+          title: "Dalab cusub ayaa yimid",
+          message: `${order.customerName} ayaa dalbaday ${order.serviceName}.`,
+        });
+      }
+    } catch (notificationError) {
+      // Keep a successfully created order successful if notification storage is temporarily unavailable.
+      console.error("Order created, but owner notification could not be saved:", notificationError);
+    }
 
     res.status(201).json({ message: "Order placed successfully", order });
   } catch (error) {

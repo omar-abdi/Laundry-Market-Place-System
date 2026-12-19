@@ -21,15 +21,13 @@ Nidaamku waa MVP shaqaynaya oo leh user, owner, service iyo order flows. Checkli
 
 **Jira:** profile/laundry management; adeegyo samayn, beddelid iyo tirtirid; shaqaale ku darid/aragid/tirtirid; order queue, customer contact details iyo status updates; backend dashboard-summary counts.
 
-**Dhiman — 7 feature:**
+**Dhiman — 5 feature:**
 
-1. **Soo celinta dashboard summary-ga** — waqtiga checklist-kan, `owner-dashboard/page.tsx` wuxuu ku jiraa placeholder “welcome back”; summary cards-ka ma muuqdaan. Noocii hore wuxuu lahaa `totals.totalEmployees` runtime error haddii API-gu aanu `totals` soo celin. Bogga iyo jawaabta API-ga waa in la iswaafajiyaa.
-2. **Order filtering/search** — ku kala shaandhee status, pickup date iyo macmiil.
-3. **Pickup/delivery schedule** — owner-ku ha dejiyo saacadaha iyo waqtiyada la heli karo.
-4. **Order notifications** — owner-ku ha helo ogeysiin marka order cusub yimaado.
-5. **Employee editing** — shaqaale xogtiisa/status-kiisa ha la cusboonaysiin karo.
-6. **Revenue and payouts** — dakhli, commission iyo lacag owner-ka loo wareejiyo marka payment la hirgeliyo.
-7. **Order history/reporting** — warbixin taariikheed iyo dhammeystir ku salaysan orders-ka.
+1. **Order filtering/search** — ku kala shaandhee status, pickup date iyo macmiil.
+2. **Pickup/delivery schedule** — owner-ku ha dejiyo saacadaha iyo waqtiyada la heli karo.
+3. **Employee editing** — shaqaale xogtiisa/status-kiisa ha la cusboonaysiin karo.
+4. **Revenue and payouts** — dakhli, commission iyo lacag owner-ka loo wareejiyo marka payment la hirgeliyo.
+5. **Order history/reporting** — warbixin taariikheed iyo dhammeystir ku salaysan orders-ka.
 
 ## Admin
 
@@ -59,15 +57,14 @@ Nidaamku waa MVP shaqaynaya oo leh user, owner, service iyo order flows. Checkli
 ## Tirada iyo mudnaanta
 
 - User: **6 feature** oo dhiman.
-- Owner: **7 feature** oo dhiman.
+- Owner: **5 feature** oo dhiman.
 - Admin: **7 feature** oo dhiman.
 - Hawlaha guud ee release-ka: **6**.
-- Wadar checklist: **26 qodob**; reviews, audit log iyo warbixinno qaarkood waxaa lagu dari karaa release dambe.
+- Wadar checklist: **24 qodob**; owner summary-ga iyo ogeysiisyada dalabka waa la hirgeliyay. Reviews, audit log iyo warbixinno qaarkood waxaa lagu dari karaa release dambe.
 
 ### Ka hor inta aan macaamiil lacag ku bixin
 
-1. Soo celi oo hagaaji owner dashboard summary-ga; xaqiiji `totals` response-ka.
-2. Go'aami currency, payment method, commission iyo cancellation/refund policy.
-3. Dhammeystir admin-ka: users, owners, laundries iyo orders.
-4. Ku dar notifications-ka order-ka iyo pickup/delivery scheduling.
-5. Samee security review, end-to-end QA, backup iyo production deployment.
+1. Go'aami currency, payment method, commission iyo cancellation/refund policy.
+2. Dhammeystir admin-ka: users, owners, laundries iyo orders.
+3. Dhammaystir pickup/delivery scheduling.
+4. Samee security review, end-to-end QA, backup iyo production deployment.

@@ -3,8 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import axios from "axios";
 import {
   ArrowUpRight,
+  Bell,
   BriefcaseBusiness,
   ClipboardList,
   LayoutDashboard,
@@ -20,6 +23,7 @@ const navigation = [
   { label: "Dashboard", href: "/owner-dashboard", icon: LayoutDashboard },
   { label: "My Laundry", href: "/owner-dashboard/laundry", icon: Shirt },
   { label: "Customer Orders", href: "/owner-dashboard/orders", icon: ClipboardList },
+  { label: "Notifications", href: "/owner-dashboard/notifications", icon: Bell },
   { label: "Employees", href: "/owner-dashboard/emplo", icon: BriefcaseBusiness },
   { label: "My Profile", href: "/owner-dashboard/profile-owner", icon: UserRound },
   { label: "My Services", href: "/owner-dashboard/service/myservice", icon: ListChecks },
@@ -30,6 +34,29 @@ function Page() {
   const router = useRouter();
   const logout = useUserStore((state) => state.logout);
   const loading = useUserStore((state) => state.loading);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    const loadUnreadCount = async () => {
+      try {
+        const response = await axios.get<{ unreadCount: number }>(
+          "http://localhost:8000/api/owner-dashboard/notifications",
+          { withCredentials: true }
+        );
+        if (active) setUnreadCount(response.data.unreadCount || 0);
+      } catch {
+        if (active) setUnreadCount(0);
+      }
+    };
+
+    void loadUnreadCount();
+    const intervalId = window.setInterval(() => void loadUnreadCount(), 15000);
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+    };
+  }, []);
 
   const handleLogout = async () => {
     await logout();
@@ -74,6 +101,11 @@ function Page() {
             >
               <Icon className={`h-[18px] w-[18px] ${active ? "text-white" : "text-slate-400 transition group-hover:text-blue-600"}`} />
               <span className="flex-1">{label}</span>
+              {href === "/owner-dashboard/notifications" && unreadCount > 0 && (
+                <span className={`min-w-6 rounded-full px-2 py-0.5 text-center text-xs font-bold ${active ? "bg-white text-blue-700" : "bg-rose-100 text-rose-700"}`}>
+                  {unreadCount > 99 ? "99+" : unreadCount}
+                </span>
+              )}
               {active && <span className="h-1.5 w-1.5 rounded-full bg-white" />}
             </Link>
           );

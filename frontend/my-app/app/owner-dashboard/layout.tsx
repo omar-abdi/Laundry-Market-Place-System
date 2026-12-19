@@ -22,6 +22,9 @@ export default function OwnerDashboardLayout({
           <Link href="/owner-dashboard/orders" className="ml-4 text-sm font-semibold text-blue-700">
             Customer Orders
           </Link>
+          <Link href="/owner-dashboard/notifications" className="ml-4 text-sm font-semibold text-blue-700">
+            Notifications
+          </Link>
         </header>
         <main className="p-4 sm:p-6 lg:p-8">{children}</main>
       </div>
