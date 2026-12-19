@@ -138,37 +138,31 @@ export default function AllUsersPage() {
               </p>
             </div>
           ) : (
-            <div className="grid gap-4 p-5 sm:grid-cols-2 sm:p-7 lg:grid-cols-3">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[680px] text-left text-sm">
+                <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                  <tr>
+                    <th scope="col" className="px-6 py-4 font-semibold">Name</th>
+                    <th scope="col" className="px-6 py-4 font-semibold">Email</th>
+                    <th scope="col" className="px-6 py-4 font-semibold">Role</th>
+                    <th scope="col" className="px-6 py-4 font-semibold">Status</th>
+                    <th scope="col" className="px-6 py-4 text-right font-semibold">Details</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
               {filteredUsers.map((user) => {
                 const displayName = typeof user.username === "string" && user.username.trim()
                   ? user.username.trim()
                   : typeof user.email === "string" ? user.email.split("@")[0] || "User" : "User";
-                const initials = displayName
-                  .split(/\s+/)
-                  .slice(0, 2)
-                  .map((part) => part.charAt(0).toUpperCase())
-                  .join("");
 
                 return (
-                  <article
+                  <tr
                     key={user._id}
-                    className="group rounded-2xl border border-slate-200/80 bg-white p-5 transition duration-200 hover:-translate-y-1 hover:border-blue-200 hover:shadow-xl hover:shadow-blue-900/[0.07]"
+                    className="transition hover:bg-blue-50/50"
                   >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-100 to-indigo-100 text-sm font-bold text-blue-800 ring-1 ring-blue-200/70">
-                        {initials || "U"}
-                      </div>
-                      <div className="min-w-0">
-                        <h3 className="truncate font-semibold text-slate-900">
-                          {displayName}
-                        </h3>
-                        <p className="mt-1 truncate text-sm text-slate-500">
-                          {user.email}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="mt-5 flex items-center justify-between gap-3">
+                    <th scope="row" className="whitespace-nowrap px-6 py-4 font-semibold text-slate-900">{displayName}</th>
+                    <td className="px-6 py-4 text-slate-600">{user.email}</td>
+                    <td className="px-6 py-4">
                       <span
                         className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
                           user.isAdmin
@@ -178,21 +172,22 @@ export default function AllUsersPage() {
                       >
                         {user.isAdmin ? "Admin" : "Customer"}
                       </span>
+                    </td>
+                    <td className="px-6 py-4">
                       <span className="text-xs text-slate-500">
                         {user.isActive ? "Active" : "Inactive"}
                       </span>
-                    </div>
-
-                    <Link
-                      href={`/userDashbraod/users/${user._id}`}
-                      className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-100"
-                    >
-                      View User
-                      <span aria-hidden="true">&rarr;</span>
-                    </Link>
-                  </article>
+                    </td>
+                    <td className="px-6 py-4 text-right">
+                      <Link href={`/userDashbraod/users/${user._id}`} className="font-semibold text-blue-700 hover:text-blue-900">
+                        View user <span aria-hidden="true">&rarr;</span>
+                      </Link>
+                    </td>
+                  </tr>
                 );
               })}
+                </tbody>
+              </table>
             </div>
           )}
         </section>

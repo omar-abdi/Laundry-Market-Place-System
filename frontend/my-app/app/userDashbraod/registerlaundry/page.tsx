@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import Link from "next/link";
 import axios from "axios";
-import { ArrowLeft, Loader2, WashingMachine } from "lucide-react";
+import { ArrowLeft, ImagePlus, Loader2, WashingMachine } from "lucide-react";
 
 type Owner = { _id: string; fullName: string; email?: string; phone: string; address: string; status: "active" | "inactive" };
 type Laundry = { _id: string; ownerId: string | { _id: string } };
@@ -17,8 +17,11 @@ export default function RegisterLaundryPage() {
   const [form, setForm] = useState<LaundryForm>(initialForm);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [uploadMessage, setUploadMessage] = useState("");
   const [error, setError] = useState("");
   const [created, setCreated] = useState(false);
+  const logoInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const requestedOwnerId = new URLSearchParams(window.location.search).get("ownerId") || "";
@@ -55,8 +58,95 @@ export default function RegisterLaundryPage() {
     }));
   }
 
+ 
+async function handleLogoUpload(event: ChangeEvent<HTMLInputElement>) {
+  const input = event.currentTarget;
+  const file = input.files?.[0];
+
+  if (!file) return;
+
+  setError("");
+  setUploadMessage("");
+
+  if (!file.type.startsWith("image/")) {
+    setError("Fadlan dooro image file ah.");
+    input.value = "";
+    return;
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    setError("Logo-gu waa inuu ka yaraadaa 5 MB.");
+    input.value = "";
+    return;
+  }
+
+  const cloudName =
+    process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
+
+  const uploadPreset =
+    process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET;
+
+  if (!cloudName || !uploadPreset) {
+    setError("Cloudinary lama dejin. Hubi NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME iyo NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET gudaha frontend/my-app/.env.local, kadibna dib u bilow frontend-ka.");
+    input.value = "";
+    return;
+  }
+
+  setUploading(true);
+  setUploadMessage("Logo-ga waa la upload-gareynayaa…");
+
+  try {
+    const data = new FormData();
+
+    data.append("file", file);
+    data.append("upload_preset", uploadPreset);
+
+    const response = await fetch(
+      `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`,
+      {
+        method: "POST",
+        body: data,
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        result?.error?.message || "Cloudinary upload failed."
+      );
+    }
+
+    if (!result.secure_url) {
+      throw new Error("Image URL lama helin.");
+    }
+
+    setForm((current) => ({
+      ...current,
+      avatar: result.secure_url,
+    }));
+
+    setUploadMessage("Logo-ga si guul leh ayaa loo upload-gareeyay.");
+
+  } catch (uploadError: unknown) {
+    setUploadMessage("");
+
+    setError(
+      uploadError instanceof Error
+        ? uploadError.message
+        : "Logo-ga lama upload-gareyn."
+    );
+
+  } finally {
+    setUploading(false);
+    input.value = "";
+  }
+}
+
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (uploading) return;
     setError("");
     setSaving(true);
     try {
@@ -93,9 +183,17 @@ export default function RegisterLaundryPage() {
               <label className="text-sm font-semibold text-slate-700">Email<input required type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} className={fieldClass} /></label>
               <label className="text-sm font-semibold text-slate-700">Cinwaan<input required value={form.address} onChange={(event) => setForm({ ...form, address: event.target.value })} className={fieldClass} /></label>
               <label className="text-sm font-semibold text-slate-700 sm:col-span-2">Faahfaahin<textarea rows={3} value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} className={fieldClass} /></label>
-              <label className="text-sm font-semibold text-slate-700 sm:col-span-2">Logo URL (ikhtiyaari)<input type="url" value={form.avatar} onChange={(event) => setForm({ ...form, avatar: event.target.value })} className={fieldClass} placeholder="https://example.com/logo.png" /></label>
+              <div className="sm:col-span-2">
+                <span className="text-sm font-semibold text-slate-700">Laundry logo <span className="font-normal text-slate-400">(ikhtiyaari)</span></span>
+                <input ref={logoInputRef} type="file" accept="image/*" onChange={handleLogoUpload} className="sr-only" aria-label="Dooro laundry logo" />
+                <div className="mt-2 flex flex-col gap-4 rounded-xl border border-dashed border-slate-300 p-4 sm:flex-row sm:items-center">
+                  {form.avatar ? <img src={form.avatar} alt="Laundry logo preview" className="h-20 w-20 rounded-xl border border-slate-200 object-cover" /> : <span className="flex h-20 w-20 items-center justify-center rounded-xl bg-slate-50 text-slate-400"><ImagePlus className="h-7 w-7" /></span>}
+                  <div className="flex-1"><p className="text-sm text-slate-600">Dooro PNG, JPG ama WebP; ugu badnaan 5 MB.</p>{uploadMessage && <p role="status" className="mt-1 text-sm font-medium text-emerald-700">{uploadMessage}</p>}{form.avatar && <p className="mt-1 truncate text-xs text-slate-500">Logo diyaar ayuu u yahay in la kaydiyo.</p>}</div>
+                  <button type="button" onClick={() => logoInputRef.current?.click()} disabled={uploading || saving} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60">{uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}{uploading ? "Uploading…" : form.avatar ? "Beddel logo" : "Upload logo"}</button>
+                </div>
+              </div>
             </div>
-            <button disabled={saving || !form.ownerId} className="inline-flex items-center gap-2 rounded-xl bg-blue-700 px-5 py-3 text-sm font-bold text-white hover:bg-blue-800 disabled:opacity-60">{saving && <Loader2 className="h-4 w-4 animate-spin" />}{saving ? "Waa la diiwaangelinayaa…" : "Diiwaangeli laundry"}</button>
+            <button disabled={saving || uploading || !form.ownerId} className="inline-flex items-center gap-2 rounded-xl bg-blue-700 px-5 py-3 text-sm font-bold text-white hover:bg-blue-800 disabled:opacity-60">{saving && <Loader2 className="h-4 w-4 animate-spin" />}{saving ? "Waa la diiwaangelinayaa…" : "Diiwaangeli laundry"}</button>
           </form>
         )}
       </section>
