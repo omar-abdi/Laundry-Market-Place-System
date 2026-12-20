@@ -10,6 +10,7 @@ import {
   Info,
   LayoutGrid,
   LogOut,
+  Mail,
   Menu,
   ShoppingCart,
   Shirt,
@@ -21,13 +22,12 @@ import { useOrderStore } from "../../orderStore/order";
 const navigation = [
   { label: "Laundries", href: "/pages/laundries", icon: Building2 },
   { label: "Services", href: "/pages/services", icon: Shirt },
- 
-  { label: "Details", href: "/pages/services#details", icon: LayoutGrid },
-  { label: "About", href: "/#about", icon: Info },
-  { label: "System", href: "/#system", icon: LayoutGrid },
+  { label: "Contact", href: "/pages/contact", icon: Mail },
+  { label: "About", href: "/pages/about", icon: Info },
   { label: "Help", href: "/pages/help", icon: CircleHelp },
-   { label: "Cart", href: "/pages/cart", icon: ShoppingCart },
+  { label: "Cart", href: "/pages/cart", icon: ShoppingCart },
 ];
+
 
 export default function Navbar() {
   const { user, logout, loading, hydrateUser } = useUserStore();
@@ -72,7 +72,7 @@ export default function Navbar() {
 
         <div className="hidden items-center gap-1 lg:flex">
           {navigation.map(({ label, href }) => {
-            const active = label === "Services" && pathname.startsWith("/pages/services");
+            const active = (label === "Services" && pathname.startsWith("/pages/services")) || (label === "Contact" && pathname.startsWith("/pages/contact"));
             return (
               <Link
                 key={label}
