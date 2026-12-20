@@ -27,6 +27,8 @@ type Order = {
   totalPrice: number;
   scheduledAt: Date;
   notes?: string;
+  assignedEmployeeId?: mongoose.Types.ObjectId;
+  assignedEmployeeName?: string;
   status: OrderStatus;
 };
 
@@ -70,6 +72,9 @@ const orderSchema = new mongoose.Schema<Order>(
        min: 0 },
     scheduledAt: { type: Date, required: true },
     notes: { type: String, trim: true, maxlength: 1000 },
+    // Kaydi magaca si order-ku u muujiyo cidda loo xilsaaray xitaa haddii employee dambe la tirtiro.
+    assignedEmployeeId: { type: mongoose.Schema.Types.ObjectId, ref: "Employee" },
+    assignedEmployeeName: { type: String, trim: true, maxlength: 100 },
     status: {
       type: String,
       enum: orderStatuses,

@@ -37,6 +37,8 @@ type OwnerOrder = {
   scheduledAt: string;
   createdAt: string;
   notes?: string;
+  assignedEmployeeId?: string;
+  assignedEmployeeName?: string;
   status:
     | "pending"
     | "accepted"
@@ -47,6 +49,7 @@ type OwnerOrder = {
 };
 
 type OrderStatus = OwnerOrder["status"];
+type EmployeeOption = { _id: string; fullName: string; status: "active" | "inactive" };
 
 const nextStatuses: Record<
   OrderStatus,
@@ -130,6 +133,8 @@ export default function OwnerOrdersPage() {
   const [orders, setOrders] = useState<OwnerOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
+  const [assigningOrderId, setAssigningOrderId] = useState<string | null>(null);
+  const [employees, setEmployees] = useState<EmployeeOption[]>([]);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [filterStatus, setFilterStatus] = useState("all");
@@ -160,6 +165,31 @@ export default function OwnerOrdersPage() {
   useEffect(() => {
     void loadOrders();
   }, [loadOrders]);
+
+  useEffect(() => {
+    // Owner-ka wuxuu ka helaa liiska shaqaalaha endpoint-ka uu hore ugu isticmaalo dashboard-ka.
+    axios.get<{ employees: EmployeeOption[] }>("http://localhost:8000/api/employees", { withCredentials: true })
+      .then((response) => setEmployees(response.data.employees.filter((employee) => employee.status === "active")))
+      .catch(() => setEmployees([]));
+  }, []);
+
+  async function assignEmployee(orderId: string, employeeId: string) {
+    if (!employeeId) return;
+    setAssigningOrderId(orderId);
+    setError("");
+    try {
+      const response = await axios.patch<{ order: OwnerOrder }>(
+        `http://localhost:8000/api/orders/${orderId}/employee`,
+        { employeeId },
+        { withCredentials: true }
+      );
+      setOrders((currentOrders) => currentOrders.map((order) => order._id === orderId ? response.data.order : order));
+    } catch (requestError: unknown) {
+      setError(axios.isAxiosError(requestError) ? requestError.response?.data?.message || "Shaqaalaha looma xilsaarin order-kan." : "Shaqaalaha looma xilsaarin order-kan.");
+    } finally {
+      setAssigningOrderId(null);
+    }
+  }
 
   async function changeStatus(
     orderId: string,
@@ -469,9 +499,9 @@ export default function OwnerOrdersPage() {
                         {status.label}
                       </span>
 
-                      <div className="text-right">
-                        <p className="text-sm font-medium text-slate-500">Order Total</p>
-                        <p className="text-3xl font-extrabold text-slate-900">
+                      <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-right shadow-sm sm:px-5 sm:py-3">
+                        <p className="text-xs font-bold uppercase tracking-wide text-emerald-700">Order Total Price </p>
+                        <p className="text-4xl font-black leading-tight text-emerald-900 sm:text-5xl">
                           {formatAmount(order.totalPrice)}
                         </p>
                       </div>
@@ -556,6 +586,16 @@ export default function OwnerOrdersPage() {
                         </div>
 
                         <div className="space-y-4">
+                          <div className="rounded-xl border border-blue-100 bg-white p-4">
+                            <label htmlFor={`employee-${order._id}`} className="block text-sm font-bold text-slate-700">Shaqaalaha loo xilsaaray</label>
+                            {order.assignedEmployeeName && <p className="mt-1 text-sm text-emerald-700">Qofka hadda haya: <span className="font-bold">{order.assignedEmployeeName}</span></p>}
+                            <select id={`employee-${order._id}`} value={order.assignedEmployeeId || ""} onChange={(event) => void assignEmployee(order._id, event.target.value)} disabled={assigningOrderId === order._id || employees.length === 0 || order.status === "completed" || order.status === "cancelled"} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-700 disabled:bg-slate-100">
+                              <option value="">{employees.length ? "Dooro shaqaale" : "Shaqaale firfircoon lama hayo"}</option>
+                              {employees.map((employee) => <option key={employee._id} value={employee._id}>{employee.fullName}</option>)}
+                            </select>
+                            {assigningOrderId === order._id && <p role="status" className="mt-1 text-xs text-slate-500">Shaqaalaha waa la xilsaarayaa…</p>}
+                          </div>
+
                           <div className="flex justify-between gap-3 text-base">
                             <span className="text-slate-500">Quantity</span>
                             <span className="font-semibold text-slate-800">

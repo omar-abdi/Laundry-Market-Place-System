@@ -6,6 +6,7 @@ import LaundryModel from "../laundryModal/laundry.modal.ts";
 import UserModel from "../userModels/user.ts";
 import OwnerModel from "../ownerModal/owner.ts";
 import NotificationModel from "../NotificationModel/notification.ts";
+import EmployeeModel from "../empolyee.modal/emp.modal.ts";
 
 const isValidId = (id: unknown): id is string =>
   typeof id === "string" && mongoose.Types.ObjectId.isValid(id);
@@ -213,6 +214,54 @@ export const updateOrderStatus = async (req: Request, res: Response): Promise<vo
     res.status(200).json({ message: "Order status updated", order });
   } catch (error) {
     console.error("Failed to update order status:", error);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
+// Owner-ku wuxuu order u xilsaaran karaa employee firfircoon oo isaga u shaqeeya.
+export const assignOrderEmployee = async (req: Request, res: Response): Promise<void> => {
+  if (!req.userId) {
+    res.status(401).json({ message: "Authentication required" });
+    return;
+  }
+
+  const orderId = req.params.orderId;
+  const employeeId = req.body?.employeeId;
+  if (!isValidId(orderId) || !isValidId(employeeId)) {
+    res.status(400).json({ message: "Valid order and employee IDs are required" });
+    return;
+  }
+
+  try {
+    const laundry = await getOwnerLaundry(req.userId);
+    if (!laundry) {
+      res.status(403).json({ message: "Active laundry owner access required" });
+      return;
+    }
+
+    const [order, employee] = await Promise.all([
+      OrderModel.findOne({ _id: orderId, laundryId: laundry._id }),
+      EmployeeModel.findOne({ _id: employeeId, ownerId: laundry.ownerId, status: "active" }),
+    ]);
+    if (!order) {
+      res.status(404).json({ message: "Order not found" });
+      return;
+    }
+    if (!employee) {
+      res.status(404).json({ message: "Active employee not found" });
+      return;
+    }
+    if (order.status === "completed" || order.status === "cancelled") {
+      res.status(409).json({ message: "Completed or cancelled orders cannot be assigned" });
+      return;
+    }
+
+    order.assignedEmployeeId = employee._id;
+    order.assignedEmployeeName = employee.fullName;
+    await order.save();
+    res.status(200).json({ message: "Employee assigned to order", order });
+  } catch (error) {
+    console.error("Failed to assign employee to order:", error);
     res.status(500).json({ message: "Server error" });
   }
 };

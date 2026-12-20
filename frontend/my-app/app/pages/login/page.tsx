@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
+import axios from "axios";
 import { useUserStore } from "../../userStore/user";
 
 export default function LoginPage() {
@@ -30,11 +31,22 @@ export default function LoginPage() {
     const user = useUserStore.getState().user;
 
     if (user) {
-      const requestedPath = new URLSearchParams(window.location.search).get("redirect");
-      const redirectPath = requestedPath?.startsWith("/") && !requestedPath.startsWith("//")
-        ? requestedPath
-        : "/";
-      router.replace(redirectPath);
+      // Admin iyo owner waxay galaan dashboard-kooda, user-kuna wuxuu ku noqon karaa boggii uu codsaday.
+      if (user.isAdmin) {
+        router.replace("/userDashbraod");
+        return;
+      }
+      // Owner endpoint-ku wuxuu xaqiijiyaa in account-kan leeyahay owner profile firfircoon.
+      try {
+        await axios.get("http://localhost:8000/api/owner-dashboard/profile", {
+          withCredentials: true,
+        });
+        router.replace("/owner-dashboard");
+        return;
+      } catch {
+        // Account aan owner ahayn wuxuu aadaa dashboard-ka user-ka.
+      }
+      router.replace("/userDashbraod");
     }
   } catch (error) {
     console.error("Login failed:", error);
