@@ -1,8 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { Building2, ClipboardList, Plus, Shirt, UserRound, Users } from "lucide-react";
+import axios from "axios";
+import { useEffect, useState } from "react";
+import { Bell, Building2, ClipboardList, Plus, Shirt, UserRound, Users } from "lucide-react";
 import { useUserStore } from "@/app/userStore/user";
+
+type OrderNotification = { _id: string; title: string; message: string; createdAt: string };
 
 const adminCards = [
   { title: "Users", description: "Raadi users-ka, eeg account-yadooda iyo status-kooda.", href: "/userDashbraod/users/all", icon: Users, action: "Maamul users" },
@@ -15,11 +19,28 @@ const adminCards = [
 
 export default function UserDashboardPage() {
   const user = useUserStore((state) => state.user);
+  const hasHydrated = useUserStore((state) => state.hasHydrated);
+  const [notifications, setNotifications] = useState<OrderNotification[]>([]);
   const isAdmin = user?.isAdmin === true;
   const cards = isAdmin ? adminCards : [
     { title: "My Orders", description: "La soco dalabyada, pickup-ka iyo status-ka.", href: "/userDashbraod/orders", icon: ClipboardList, action: "Eeg dalabyada" },
     { title: "My Profile", description: "Eeg oo cusboonaysii xogta account-kaaga.", href: "/userDashbraod/profile", icon: UserRound, action: "Fur profile-ka" },
   ];
+
+  useEffect(() => {
+    // Customer-ka uun ayaa dashboard-kan ka soo qaata order notifications-ka.
+    if (!hasHydrated || isAdmin) return;
+    let active = true;
+    axios.get<{ notifications: OrderNotification[] }>(
+      "http://localhost:8000/api/orders/my/notifications",
+      { withCredentials: true }
+    ).then((response) => {
+      if (active) setNotifications(response.data.notifications || []);
+    }).catch(() => {
+      if (active) setNotifications([]);
+    });
+    return () => { active = false; };
+  }, [hasHydrated, isAdmin]);
 
   return (
     <main className="mx-auto max-w-6xl">
@@ -28,6 +49,20 @@ export default function UserDashboardPage() {
         <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">{isAdmin ? "Admin dashboard" : "Dashboard"}</h1>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-blue-100 sm:text-base">{isAdmin ? "Maamul accounts-ka users, owners-ka iyo laundries-ka marketplace-ka." : "Maamul profile-kaaga oo la soco dalabyada laundry-ga."}</p>
       </header>
+      {!isAdmin && notifications.length > 0 && (
+        <section aria-label="Order notifications" className="mb-7 rounded-2xl border border-blue-200 bg-blue-50 p-5 sm:p-6">
+          <h2 className="flex items-center gap-2 text-lg font-bold text-blue-950"><Bell className="h-5 w-5" /> Cusboonaysiinta dalabka</h2>
+          <ul className="mt-3 space-y-2">
+            {notifications.slice(0, 3).map((notification) => (
+              <li key={notification._id} className="rounded-xl bg-white px-4 py-3">
+                <p className="font-semibold text-slate-900">{notification.title}</p>
+                <p className="mt-1 text-sm text-slate-700">{notification.message}</p>
+                <time className="mt-1 block text-xs text-slate-500">{new Date(notification.createdAt).toLocaleString()}</time>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <section className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
         {cards.map(({ title, description, href, icon: Icon, action }) => (
           <Link key={href} href={href} className="group rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:border-blue-200 hover:shadow-lg sm:p-7">

@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Home, LayoutDashboard, LogOut } from "lucide-react";
+import { Bell, Home, LayoutDashboard, LogOut } from "lucide-react";
 import { useUserStore } from "@/app/userStore/user";
 
 type SidebarProps = {
@@ -27,6 +27,7 @@ export default function Sidebar({
   const navigation = [
     { label: "Home", href: "/", icon: Home },
     { label: "Dashboard", href: "/userDashbraod", icon: LayoutDashboard },
+    ...(!user?.isAdmin ? [{ label: "Notifications", href: "/userDashbraod/notifications", icon: Bell }] : []),
     ...(!user?.isAdmin ? [{ label: "My Orders", href: "/userDashbraod/orders" }] : []),
     { label: "My Profile", href: "/userDashbraod/profile" },
 
