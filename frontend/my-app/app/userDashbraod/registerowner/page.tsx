@@ -7,8 +7,8 @@ import { ArrowLeft, Loader2, UserRoundPlus } from "lucide-react";
 
 type User = { _id: string; username: string; email: string; phone?: string; address?: string; gender?: "male" | "female" | "other" };
 type Owner = { userId: string };
-type OwnerForm = { userId: string; fullName: string; phone: string; email: string; gender: "male" | "female"; address: string; city: string; country: string };
-const initialForm: OwnerForm = { userId: "", fullName: "", phone: "", email: "", gender: "male", address: "", city: "", country: "Somalia" };
+type OwnerForm = { userId: string; ownerCode: string; fullName: string; phone: string; email: string; gender: "male" | "female"; address: string; city: string; country: string };
+const initialForm: OwnerForm = { userId: "", ownerCode: "", fullName: "", phone: "", email: "", gender: "male", address: "", city: "", country: "Somalia" };
 const fieldClass = "mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100";
 
 export default function RegisterOwnerPage() {
@@ -56,10 +56,10 @@ export default function RegisterOwnerPage() {
     setError("");
     setSaving(true);
     try {
-      const ownerCode = `OWN-${crypto.randomUUID().replaceAll("-", "").slice(0, 12).toUpperCase()}`;
       const response = await axios.post("http://localhost:8000/api/owners/register", {
         ...form,
-        ownerCode,
+        // Code-ka form-ka lagu qoray ayaa backend-ka loo diraa si owner-1/owner-2 loo adeegsan karo.
+        ownerCode: form.ownerCode.trim(),
         status: "active",
       }, { withCredentials: true });
       setCreatedOwnerId(response.data.owner._id);
@@ -87,6 +87,7 @@ export default function RegisterOwnerPage() {
             {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
             <label className="block text-sm font-semibold text-slate-700">Account-ka user-ka<select required value={form.userId} onChange={(event) => selectUser(event.target.value)} className={fieldClass}><option value="">Dooro user</option>{availableUsers.map((user) => <option key={user._id} value={user._id}>{user.username} — {user.email}</option>)}</select></label>
             <div className="grid gap-4 sm:grid-cols-2">
+              <label className="text-sm font-semibold text-slate-700">Owner code<input required maxLength={40} pattern="[A-Za-z0-9_-]+" title="Isticmaal xarfo, tirooyin, - ama _ oo keliya" placeholder="owner-2" value={form.ownerCode} onChange={(event) => setForm({ ...form, ownerCode: event.target.value })} className={fieldClass} /></label>
               <label className="text-sm font-semibold text-slate-700">Magaca buuxa<input required maxLength={100} value={form.fullName} onChange={(event) => setForm({ ...form, fullName: event.target.value })} className={fieldClass} /></label>
               <label className="text-sm font-semibold text-slate-700">Telefoon<input required value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} className={fieldClass} /></label>
               <label className="text-sm font-semibold text-slate-700">Email<input required type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} className={fieldClass} /></label>
