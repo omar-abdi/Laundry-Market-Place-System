@@ -25,7 +25,7 @@ const navigation = [
   { label: "Details", href: "/pages/services#details", icon: LayoutGrid },
   { label: "About", href: "/#about", icon: Info },
   { label: "System", href: "/#system", icon: LayoutGrid },
-  { label: "Help", href: "/#help", icon: CircleHelp },
+  { label: "Help", href: "/pages/help", icon: CircleHelp },
    { label: "Cart", href: "/pages/cart", icon: ShoppingCart },
 ];
 

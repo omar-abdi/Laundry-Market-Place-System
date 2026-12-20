@@ -67,6 +67,19 @@ function HomePage() {
 
         </div>
       </section>
+
+      {/* Footer yar oo la jaanqaadaya midabbada blue iyo slate ee home page-ka. */}
+      <footer className="border-t border-blue-100 bg-[#f4f9fc] px-6 py-10 sm:py-12">
+        <div className="mx-auto flex min-h-24 max-w-7xl flex-col items-center justify-between gap-5 text-center sm:flex-row sm:text-left">
+          <div>
+            <p className="text-xl font-bold text-slate-900">Welcome to LaundryMarket</p>
+            <p className="mt-2 text-sm text-slate-500">Made by Omar Cabdi Cali</p>
+          </div>
+          <a href="mailto:omrcabdi0008@gmail.com" className="text-base font-semibold text-blue-700 transition hover:text-blue-800 hover:underline">
+            omrcabdi0008@gmail.com
+          </a>
+        </div>
+      </footer>
     </main>
   );
 }
