@@ -9,6 +9,7 @@ type User = {
   phone?: string;
   address?: string;
   gender?: "male" | "female" | "other";
+  avatar?: string;
   isAdmin: boolean;
 };
 
@@ -19,55 +20,71 @@ type SignupData = Pick<User, "username" | "email"> & {
   gender?: User["gender"];
 };
 
-type LoginData = Pick<User, "email"> & { password: string };
+type LoginData = Pick<User, "email"> & {
+  password: string;
+};
+
+type ProfileData = Partial<
+  Pick<User, "username" | "email" | "phone" | "address" | "gender" | "avatar">
+>;
 
 type UserStore = {
   user: User | null;
   hasHydrated: boolean;
   loading: boolean;
   error: string | null;
-
   hydrateUser: () => void;
   signup: (data: SignupData) => Promise<boolean>;
   login: (data: LoginData) => Promise<void>;
-  updateProfile: (data: Partial<Pick<User, "username" | "email" | "phone" | "address" | "gender">>) => Promise<User>;
+  updateCurrentUser: (data: ProfileData) => Promise<User>;
+  updateProfile: (data: ProfileData) => Promise<User>;
   logout: () => Promise<void>;
 };
 
-export const useUserStore = create<UserStore>((set) => ({
-  // Server iyo browser labaduba user madhan ayay ku bilaabaan si HTML-koodu isugu ekaado.
+const API = "http://localhost:8000/api";
+
+// localStorage browser-ka oo keliya ayuu ka jiraa; server render-ka waa in laga ilaaliyo.
+function saveUserLocally(user: User) {
+  if (typeof window !== "undefined") {
+    window.localStorage.setItem("user", JSON.stringify(user));
+  }
+}
+
+// Ka saar xogta user-ka marka browser-ku jiro, SSR-na waxba ha samayn.
+function clearLocalUser() {
+  if (typeof window !== "undefined") {
+    window.localStorage.removeItem("user");
+  }
+}
+
+export const useUserStore = create<UserStore>((set, get) => ({
   user: null,
   hasHydrated: false,
-
   loading: false,
   error: null,
 
-  // Browser-ka ayaa localStorage akhriya kaddib marka render-kii hore dhammaado.
   hydrateUser: () => {
+    // localStorage lama heli karo inta server-ku bogga render-gareynayo.
     if (typeof window === "undefined") return;
 
     try {
-      const savedUser = localStorage.getItem("user");
+      const savedUser = window.localStorage.getItem("user");
+
       set({
-        user: savedUser ? JSON.parse(savedUser) as User : null,
+        user: savedUser ? JSON.parse(savedUser) : null,
         hasHydrated: true,
       });
     } catch {
-      localStorage.removeItem("user");
+      clearLocalUser();
       set({ user: null, hasHydrated: true });
     }
   },
 
-  // SIGNUP
   signup: async (data) => {
     set({ loading: true, error: null });
 
     try {
-      await axios.post(
-        "http://localhost:8000/api/users/register",
-        data
-      );
-
+      await axios.post(`${API}/users/register`, data);
       set({ loading: false });
       return true;
     } catch (error) {
@@ -81,45 +98,22 @@ export const useUserStore = create<UserStore>((set) => ({
     }
   },
 
-  updateProfile: async (data) => {
-    set({ loading: true, error: null });
-    try {
-      const response = await axios.put(
-        "http://localhost:8000/api/auth/me",
-        data,
-        { withCredentials: true }
-      );
-      const updatedUser = response.data.user as User;
-      localStorage.setItem("user", JSON.stringify(updatedUser));
-      set({ user: updatedUser, loading: false });
-      return updatedUser;
-    } catch (error) {
-      const message = axios.isAxiosError(error)
-        ? error.response?.data?.message || "Profile update failed"
-        : "Profile update failed";
-      set({ error: message, loading: false });
-      throw new Error(message);
-    }
-  },
-
-  // LOGIN
   login: async (data) => {
     set({ loading: true, error: null });
 
     try {
       const response = await axios.post(
-        "http://localhost:8000/api/users/login",
+        `${API}/users/login`,
         data,
         { withCredentials: true }
       );
 
-      localStorage.setItem(
-        "user",
-        JSON.stringify(response.data.user)
-      );
+      const user = response.data.user;
+
+      saveUserLocally(user);
 
       set({
-        user: response.data.user,
+        user,
         hasHydrated: true,
         loading: false,
       });
@@ -133,33 +127,50 @@ export const useUserStore = create<UserStore>((set) => ({
     }
   },
 
-  // LOGOUT
+  updateCurrentUser: async (data) => {
+    set({ loading: true, error: null });
+
+    try {
+      const response = await axios.put(
+        `${API}/auth/me`,
+        data,
+        { withCredentials: true }
+      );
+
+      const user = response.data.user;
+
+      saveUserLocally(user);
+      set({ user, loading: false });
+
+      return user;
+    } catch (error) {
+      const message = axios.isAxiosError(error)
+        ? error.response?.data?.message || "Profile update failed"
+        : "Profile update failed";
+
+      set({ error: message, loading: false });
+      throw new Error(message);
+    }
+  },
+
+  // get() wuxuu adeegsadaa isla update-ka isaga oo aan store-ka si toos ah isu tixraacin.
+  updateProfile: (data) => get().updateCurrentUser(data),
+
   logout: async () => {
     set({ loading: true, error: null });
 
     try {
       await axios.post(
-        "http://localhost:8000/api/users/logout",
+        `${API}/users/logout`,
         {},
         { withCredentials: true }
       );
-
-      localStorage.removeItem("user");
+    } finally {
+      clearLocalUser();
 
       set({
         user: null,
         hasHydrated: true,
-        loading: false,
-      });
-    } catch (error) {
-      // Clear the client session even if the server cannot be reached.
-      localStorage.removeItem("user");
-      set({
-        user: null,
-        hasHydrated: true,
-        error: axios.isAxiosError(error)
-          ? error.response?.data?.message || "Logout failed"
-          : "Logout failed",
         loading: false,
       });
     }

@@ -9,6 +9,7 @@ type User = {
   gender?: "male" | "female" | "other";
   isAdmin: boolean;
   isActive: boolean;
+  avatar?: string;
 };
 
 const userSchema = new mongoose.Schema<User>(
@@ -55,6 +56,11 @@ const userSchema = new mongoose.Schema<User>(
     isActive: {
       type: Boolean,
       default: true,
+    },
+
+    avatar: {
+      type: String,
+      trim: true,
     },
   },
   {

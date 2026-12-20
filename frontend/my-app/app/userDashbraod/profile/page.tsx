@@ -1,7 +1,7 @@
 "use client";
 
 import axios from "axios";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useUserStore } from "@/app/userStore/user";
 
 type UserProfile = {
@@ -10,12 +10,14 @@ type UserProfile = {
   phone?: string;
   address?: string;
   gender?: "male" | "female" | "other";
+  avatar?: string;
   isAdmin: boolean;
   isActive?: boolean;
 };
 
 export default function ProfilePage() {
-  const updateProfile = useUserStore((state) => state.updateProfile);
+  const updateCurrentUser = useUserStore((state) => state.updateCurrentUser);
+  const avatarInputRef = useRef<HTMLInputElement>(null);
   const [user, setUser] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -23,11 +25,58 @@ export default function ProfilePage() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [saved, setSaved] = useState(false);
-  const [form, setForm] = useState({ username: "", email: "", phone: "", address: "" });
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [avatarMessage, setAvatarMessage] = useState("");
+  const [form, setForm] = useState({ username: "", email: "", phone: "", address: "", avatar: "" });
+
+  // Sawirka Cloudinary ayaan upload-gareynaa, URL-kiisana foomka ayaan ku haynaa ilaa Save la riixo.
+  async function handleAvatarUpload(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+    setSaveError("");
+    setAvatarMessage("");
+
+    if (!file.type.startsWith("image/")) {
+      setSaveError("Fadlan dooro image file ah.");
+      input.value = "";
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setSaveError("Sawirku waa inuu ka yaraadaa 5 MB.");
+      input.value = "";
+      return;
+    }
+
+    const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
+    const uploadPreset = process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET;
+    if (!cloudName || !uploadPreset) {
+      setSaveError("Cloudinary lama dejin. Hubi cloud name iyo upload preset-ka.");
+      input.value = "";
+      return;
+    }
+
+    setUploadingAvatar(true);
+    try {
+      const data = new FormData();
+      data.append("file", file);
+      data.append("upload_preset", uploadPreset);
+      const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, { method: "POST", body: data });
+      const result = await response.json();
+      if (!response.ok || !result.secure_url) throw new Error(result?.error?.message || "Sawirka lama upload-gareyn.");
+      setForm((current) => ({ ...current, avatar: result.secure_url }));
+      setAvatarMessage("Sawirka waa la upload-gareeyay. Riix Save changes si aad u kaydiso.");
+    } catch (uploadError) {
+      setSaveError(uploadError instanceof Error ? uploadError.message : "Sawirka lama upload-gareyn.");
+    } finally {
+      setUploadingAvatar(false);
+      input.value = "";
+    }
+  }
 
   function startEditing() {
     if (!user) return;
-    setForm({ username: user.username, email: user.email, phone: user.phone || "", address: user.address || "" });
+    setForm({ username: user.username, email: user.email, phone: user.phone || "", address: user.address || "", avatar: user.avatar || "" });
     setSaveError("");
     setSaved(false);
     setEditing(true);
@@ -39,11 +88,12 @@ export default function ProfilePage() {
     setSaveError("");
     setSaved(false);
     try {
-      const updatedUser = await updateProfile({
+      const updatedUser = await updateCurrentUser({
         username: form.username.trim(),
         email: form.email.trim(),
         phone: form.phone.trim(),
         address: form.address.trim(),
+        avatar: form.avatar,
       });
       setUser(updatedUser);
       setEditing(false);
@@ -166,7 +216,7 @@ export default function ProfilePage() {
           <section className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-lg shadow-slate-900/[0.05]">
             <div className="flex flex-col gap-5 border-b border-slate-100 p-6 sm:flex-row sm:items-center sm:p-8">
               <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 text-3xl font-bold text-white shadow-lg shadow-blue-600/20 ring-4 ring-blue-50">
-                {initial}
+                {user.avatar ? <img src={user.avatar} alt="Profile picture" className="h-full w-full rounded-full object-cover" /> : initial}
               </div>
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-semibold uppercase tracking-[0.16em] text-blue-700">
@@ -274,6 +324,10 @@ export default function ProfilePage() {
               {editing && (
                 <form onSubmit={handleSave} className="mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-5 sm:p-6">
                   <h3 className="text-lg font-bold text-slate-900">Edit profile</h3>
+                  <div className="mt-4 flex flex-wrap items-center gap-4">
+                    <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-blue-100 text-2xl font-bold text-blue-800">{form.avatar ? <img src={form.avatar} alt="Profile picture preview" className="h-full w-full object-cover" /> : initial}</div>
+                    <div><input ref={avatarInputRef} type="file" accept="image/*" onChange={handleAvatarUpload} className="sr-only" aria-label="Upload profile picture" /><button type="button" disabled={uploadingAvatar || saving} onClick={() => avatarInputRef.current?.click()} className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 disabled:opacity-60">{uploadingAvatar ? "Uploading…" : form.avatar ? "Change profile picture" : "Upload profile picture"}</button><p className="mt-1 text-xs text-slate-500">PNG, JPG ama WebP; ugu badnaan 5 MB.</p>{avatarMessage && <p role="status" className="mt-1 text-xs text-emerald-700">{avatarMessage}</p>}</div>
+                  </div>
                   <div className="mt-4 grid gap-4 sm:grid-cols-2">
                     <label className="text-sm font-semibold text-slate-700">Full name<input required maxLength={100} value={form.username} onChange={(event) => setForm({ ...form, username: event.target.value })} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-blue-500" /></label>
                     <label className="text-sm font-semibold text-slate-700">Email address<input required type="email" maxLength={254} value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-blue-500" /></label>
@@ -283,7 +337,7 @@ export default function ProfilePage() {
                   {saveError && <p role="alert" className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{saveError}</p>}
                   <div className="mt-5 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
                     <button type="button" onClick={() => setEditing(false)} className="rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-700">Cancel</button>
-                    <button type="submit" disabled={saving} className="rounded-xl bg-blue-700 px-5 py-3 text-sm font-bold text-white hover:bg-blue-800 disabled:opacity-60">{saving ? "Saving..." : "Save changes"}</button>
+                    <button type="submit" disabled={saving || uploadingAvatar} className="rounded-xl bg-blue-700 px-5 py-3 text-sm font-bold text-white hover:bg-blue-800 disabled:opacity-60">{saving ? "Saving..." : "Save changes"}</button>
                   </div>
                 </form>
               )}

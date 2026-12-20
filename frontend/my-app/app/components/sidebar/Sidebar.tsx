@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LogOut } from "lucide-react";
+import { Home, LayoutDashboard, LogOut } from "lucide-react";
 import { useUserStore } from "@/app/userStore/user";
 
 type SidebarProps = {
@@ -25,7 +25,8 @@ export default function Sidebar({
 
   // Navigation Links
   const navigation = [
-    { label: "Dashboard", href: "/userDashbraod" },
+    { label: "Home", href: "/", icon: Home },
+    { label: "Dashboard", href: "/userDashbraod", icon: LayoutDashboard },
     ...(!user?.isAdmin ? [{ label: "My Orders", href: "/userDashbraod/orders" }] : []),
     { label: "My Profile", href: "/userDashbraod/profile" },
 
@@ -66,7 +67,7 @@ export default function Sidebar({
       <nav className="space-y-2">
         {navigation.map((item) => {
           const active =
-            item.href === "/userDashbraod"
+            item.href === "/" || item.href === "/userDashbraod"
               ? pathname === item.href
               : pathname.startsWith(item.href);
 
@@ -75,12 +76,13 @@ export default function Sidebar({
               key={item.href}
               href={item.href}
               onClick={onNavigate}
-              className={`block rounded-lg px-4 py-3 text-sm font-medium ${
+              className={`flex items-center gap-2 rounded-lg px-4 py-3 text-sm font-medium ${
                 active
                   ? "bg-blue-100 text-blue-700"
                   : "text-slate-600 hover:bg-slate-100"
               }`}
             >
+              {item.icon && <item.icon className="h-4 w-4" />}
               {item.label}
             </Link>
           );
