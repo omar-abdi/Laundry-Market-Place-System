@@ -18,6 +18,7 @@ import {
   ArrowRight,
   ShoppingBag,
   RefreshCw,
+  Bell,
 } from "lucide-react";
 
 type CustomerOrder = {
@@ -40,6 +41,8 @@ type CustomerOrder = {
   deliveryAddress: string;
   notes?: string;
 };
+
+type OrderNotification = { _id: string; title: string; message: string; createdAt: string; readAt?: string };
 
 const statusStyle: Record<
   CustomerOrder["status"],
@@ -182,6 +185,7 @@ export default function MyOrdersPage() {
   const [orders, setOrders] = useState<CustomerOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [notifications, setNotifications] = useState<OrderNotification[]>([]);
 
   useEffect(() => {
     let isCurrent = true;
@@ -195,6 +199,17 @@ export default function MyOrdersPage() {
 
         if (isCurrent) {
           setOrders(response.data.orders || []);
+        }
+
+        // Ogeysiisyadu waa qayb dheeraad ah; haddii ay fashilmaan, orders-ka weli waa la muujiyaa.
+        try {
+          const notificationResponse = await axios.get<{ notifications: OrderNotification[] }>(
+            "http://localhost:8000/api/orders/my/notifications",
+            { withCredentials: true }
+          );
+          if (isCurrent) setNotifications(notificationResponse.data.notifications || []);
+        } catch {
+          if (isCurrent) setNotifications([]);
         }
       } catch (requestError: unknown) {
         if (!isCurrent) return;
@@ -272,6 +287,21 @@ export default function MyOrdersPage() {
             </Link>
           </div>
         </header>
+
+        {notifications.length > 0 && (
+          <section aria-label="Order notifications" className="mb-7 rounded-2xl border border-blue-200 bg-blue-50 p-5">
+            <h2 className="flex items-center gap-2 text-lg font-bold text-blue-950"><Bell className="h-5 w-5" /> Cusboonaysiinta dalabka</h2>
+            <ul className="mt-3 space-y-2">
+              {notifications.slice(0, 5).map((notification) => (
+                <li key={notification._id} className="rounded-xl bg-white px-4 py-3">
+                  <p className="font-semibold text-slate-900">{notification.title}</p>
+                  <p className="mt-1 text-sm text-slate-700">{notification.message}</p>
+                  <time className="mt-1 block text-xs text-slate-500">{formatDateTime(notification.createdAt)}</time>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {/* Loading */}
         {loading ? (

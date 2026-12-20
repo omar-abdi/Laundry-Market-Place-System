@@ -211,6 +211,30 @@ export const updateOrderStatus = async (req: Request, res: Response): Promise<vo
 
     order.status = status as OrderStatus;
     await order.save();
+
+    // Ogeysii customer-ka marka order-kiisa status-ku is beddelo.
+    try {
+      const statusLabels: Record<OrderStatus, string> = {
+        pending: "Sugaya",
+        accepted: "La aqbalay",
+        in_progress: "Shaqadu way socotaa",
+        ready: "Waa diyaar",
+        completed: "Waa la dhammeeyay",
+        cancelled: "Waa la joojiyay",
+      };
+      await NotificationModel.create({
+        customerUserId: order.customerId,
+        laundryId: laundry._id,
+        orderId: order._id,
+        type: "order_status",
+        title: "Xaaladda dalabka waa is beddeshay",
+        message: `${order.serviceName}: ${statusLabels[order.status]}.`,
+      });
+    } catch (notificationError) {
+      // Haddii notification-ku fashilmo, status update-ka guulaystay waa la hayaa.
+      console.error("Order status updated, but customer notification could not be saved:", notificationError);
+    }
+
     res.status(200).json({ message: "Order status updated", order });
   } catch (error) {
     console.error("Failed to update order status:", error);

@@ -1,12 +1,13 @@
 import mongoose from "mongoose";
 
-export type OwnerNotificationType = "new_order";
+export type NotificationType = "new_order" | "order_status";
 
 type Notification = {
-  ownerUserId: mongoose.Types.ObjectId;
+  ownerUserId?: mongoose.Types.ObjectId;
+  customerUserId?: mongoose.Types.ObjectId;
   laundryId: mongoose.Types.ObjectId;
   orderId: mongoose.Types.ObjectId;
-  type: OwnerNotificationType;
+  type: NotificationType;
   title: string;
   message: string;
   readAt?: Date;
@@ -17,7 +18,12 @@ const notificationSchema = new mongoose.Schema<Notification>(
     ownerUserId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
-      required: true,
+      index: true,
+    },
+    // Customer-ka waxaa lagu aqoonsadaa userId-ga si status notifications-ku ugu xirmaan account-kiisa.
+    customerUserId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
       index: true,
     },
     laundryId: {
@@ -31,7 +37,7 @@ const notificationSchema = new mongoose.Schema<Notification>(
       ref: "Order",
       required: true,
     },
-    type: { type: String, enum: ["new_order"], required: true },
+    type: { type: String, enum: ["new_order", "order_status"], required: true },
     title: { type: String, required: true, trim: true },
     message: { type: String, required: true, trim: true },
     readAt: { type: Date },
@@ -41,6 +47,7 @@ const notificationSchema = new mongoose.Schema<Notification>(
 
 notificationSchema.index({ ownerUserId: 1, createdAt: -1 });
 notificationSchema.index({ ownerUserId: 1, readAt: 1 });
+notificationSchema.index({ customerUserId: 1, createdAt: -1 });
 
 const NotificationModel = mongoose.model<Notification>(
   "Notification",

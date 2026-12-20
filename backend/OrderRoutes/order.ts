@@ -7,10 +7,13 @@ import {
   getMyOrders,
   updateOrderStatus,
 } from "../OrderController/order.ts";
+import { getMyOrderNotifications } from "../NotificationController/customerNotifications.ts";
 
 const router = Router();
 
 router.post("/", authMiddleware, createOrder);
+// Customer notifications-ka waxaa la soo qaadaa route-kan authenticated-ka ah.
+router.get("/my/notifications", authMiddleware, getMyOrderNotifications);
 router.get("/my", authMiddleware, getMyOrders);
 router.get("/owner", authMiddleware, getLaundryOrders);
 router.patch("/:orderId/status", authMiddleware, updateOrderStatus);
