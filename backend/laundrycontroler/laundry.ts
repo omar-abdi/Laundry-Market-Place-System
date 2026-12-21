@@ -94,7 +94,7 @@ export const updateLaundry = async (req: Request, res: Response) => {
     const laundry = await LaundryModel.findByIdAndUpdate(
       laundryId,
       req.body,
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     );
 
     if (!laundry) {

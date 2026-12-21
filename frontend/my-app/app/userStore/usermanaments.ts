@@ -9,6 +9,7 @@ type User = {
   isActive: boolean;
   phone?: string;
   address?: string;
+  avatar?: string;
 };
 export type ManagedUser = User;
 export type UserUpdate = Pick<User, "username" | "email" | "phone" | "address" | "isActive">;
@@ -41,6 +42,7 @@ function normalizeUser(user: ApiUser): User {
     isActive: user.isActive !== false,
     ...(typeof user.phone === "string" ? { phone: user.phone } : {}),
     ...(typeof user.address === "string" ? { address: user.address } : {}),
+    ...(typeof user.avatar === "string" ? { avatar: user.avatar } : {}),
   };
 }
 

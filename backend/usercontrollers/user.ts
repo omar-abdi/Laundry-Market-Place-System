@@ -287,7 +287,7 @@ export const updateUser = async (req: Request, res: Response) => {
     const updatedUser = await UserModel.findByIdAndUpdate(
       userId,
       updates,
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     ).select("-password");
 
     res.status(200).json({

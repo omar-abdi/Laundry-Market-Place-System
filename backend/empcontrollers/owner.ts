@@ -101,7 +101,7 @@ export const updateOwner = async (req: Request, res: Response) => {
 
   try {
     const owner = await ownerModel.findByIdAndUpdate(ownerId, req.body, {
-      new: true,
+      returnDocument: "after",
       runValidators: true,
     });
 

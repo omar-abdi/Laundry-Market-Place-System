@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import axios from "axios";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
@@ -8,7 +9,7 @@ import {
   ChevronDown,
   CircleHelp,
   Info,
-  LayoutGrid,
+  LayoutDashboard,
   LogOut,
   Mail,
   Menu,
@@ -35,12 +36,25 @@ export default function Navbar() {
   const router = useRouter();
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
+  const [isOwner, setIsOwner] = useState(false);
 
   // Hydration-ka user-ka waxaa la sameeyaa browser-ka kadib render-ka isku midka ah.
   useEffect(() => {
     hydrateUser();
     void useOrderStore.persist.rehydrate();
   }, [hydrateUser]);
+
+  useEffect(() => {
+    let active = true;
+    if (!user) {
+      setIsOwner(false);
+      return () => { active = false; };
+    }
+    axios.get("http://localhost:8000/api/owner-dashboard/dashboard-summary", { withCredentials: true })
+      .then(() => { if (active) setIsOwner(true); })
+      .catch(() => { if (active) setIsOwner(false); });
+    return () => { active = false; };
+  }, [user?._id]);
 
   if (pathname.startsWith("/userDashbraod")) return null;
 
@@ -92,6 +106,7 @@ export default function Navbar() {
         <div className="hidden items-center gap-3 lg:flex">
           {user ? (
             <>
+              {isOwner && <Link href="/owner-dashboard" className="inline-flex items-center gap-2 rounded-xl bg-sky-900 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-sky-800"><LayoutDashboard className="h-4 w-4" /> Owner Dashboard</Link>}
               <Link
                 href="/userDashbraod"
                 className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-sky-900 transition hover:bg-white"
@@ -153,6 +168,7 @@ export default function Navbar() {
             <div className="mt-3 flex gap-3 border-t border-slate-200 pt-4">
               {user ? (
                 <>
+                  {isOwner && <Link href="/owner-dashboard" onClick={closeMenu} className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-sky-900 px-4 py-3 text-sm font-bold text-white"><LayoutDashboard className="h-4 w-4" /> Owner Dashboard</Link>}
                   <Link
                     href="/userDashbraod"
                     onClick={closeMenu}

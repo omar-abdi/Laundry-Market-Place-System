@@ -144,7 +144,7 @@ export const updateEmployee = async (req: Request, res: Response) => {
         },
         ...(!normalizedEmail ? { $unset: { email: 1 } } : {}),
       },
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     );
     if (!employee) {
       return res.status(404).json({ message: "Employee not found" });

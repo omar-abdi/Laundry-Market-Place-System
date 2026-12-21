@@ -19,6 +19,8 @@ import {
   ShoppingBag,
   RefreshCw,
   Bell,
+  CalendarClock,
+  Ban,
 } from "lucide-react";
 
 type CustomerOrder = {
@@ -188,6 +190,28 @@ export default function MyOrdersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notifications, setNotifications] = useState<OrderNotification[]>([]);
+  const [actionError, setActionError] = useState("");
+  const [actionBusyId, setActionBusyId] = useState("");
+  const [rescheduleOrder, setRescheduleOrder] = useState<CustomerOrder | null>(null);
+  const [newPickup, setNewPickup] = useState("");
+
+  function toLocalDateTimeValue(value: string) {
+    const date = new Date(value);
+    const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+    return localDate.toISOString().slice(0, 16);
+  }
+
+  async function changeOrder(order: CustomerOrder, action: "cancel" | "reschedule", scheduledAt?: string) {
+    if (action === "cancel" && !window.confirm("Ma hubtaa inaad baajinayso dalabkan?")) return;
+    setActionBusyId(order._id); setActionError("");
+    try {
+      const response = await axios.patch<{ order: CustomerOrder }>(`http://localhost:8000/api/orders/${order._id}/customer`, { action, ...(scheduledAt ? { scheduledAt: new Date(scheduledAt).toISOString() } : {}) }, { withCredentials: true });
+      setOrders((current) => current.map((item) => item._id === order._id ? response.data.order : item));
+      setRescheduleOrder(null); setNewPickup("");
+    } catch (requestError: unknown) {
+      setActionError(axios.isAxiosError(requestError) ? requestError.response?.data?.message || "Dalabka lama beddeli karin." : "Dalabka lama beddeli karin.");
+    } finally { setActionBusyId(""); }
+  }
 
   useEffect(() => {
     let isCurrent = true;
@@ -469,6 +493,8 @@ export default function MyOrdersPage() {
 
                         {/* Progress */}
                         <OrderProgress status={order.status} />
+                        {order.status === "pending" && <div className="mt-5 flex flex-wrap gap-2"><button type="button" onClick={() => { setRescheduleOrder(order); setNewPickup(toLocalDateTimeValue(order.scheduledAt)); setActionError(""); }} disabled={actionBusyId === order._id} className="inline-flex items-center gap-2 rounded-xl border border-blue-200 px-4 py-2.5 text-sm font-semibold text-blue-800 hover:bg-blue-50 disabled:opacity-50"><CalendarClock className="h-4 w-4" /> Beddel pickup-ka</button><button type="button" onClick={() => void changeOrder(order, "cancel")} disabled={actionBusyId === order._id} className="inline-flex items-center gap-2 rounded-xl border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"><Ban className="h-4 w-4" /> Baaji dalabka</button></div>}
+                        {actionError && <p role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{actionError}</p>}
 
                         {/* Order details */}
                         <div className="mt-7 grid gap-5 border-t border-slate-100 pt-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -569,6 +595,7 @@ export default function MyOrdersPage() {
           </>
         )}
       </div>
+      {rescheduleOrder && <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4"><section role="dialog" aria-modal="true" aria-labelledby="reschedule-order-title" className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl"><div className="flex items-start justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-wide text-blue-700">Dalab sugaya</p><h2 id="reschedule-order-title" className="mt-1 text-xl font-bold text-slate-900">Beddel waqtiga pickup-ka</h2><p className="mt-1 text-sm text-slate-500">{rescheduleOrder.serviceName}</p></div><button type="button" onClick={() => setRescheduleOrder(null)} aria-label="Close" className="rounded-lg px-3 py-2 text-slate-500 hover:bg-slate-100">×</button></div><form onSubmit={(event) => { event.preventDefault(); void changeOrder(rescheduleOrder, "reschedule", newPickup); }} className="mt-5 space-y-4"><label className="block text-sm font-semibold text-slate-700">Waqti cusub<input type="datetime-local" required min={toLocalDateTimeValue(new Date().toISOString())} value={newPickup} onChange={(event) => setNewPickup(event.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-3 text-sm outline-none focus:border-blue-500" /></label>{actionError && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{actionError}</p>}<div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><button type="button" onClick={() => setRescheduleOrder(null)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700">Ka noqo</button><button type="submit" disabled={actionBusyId === rescheduleOrder._id} className="rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50">{actionBusyId === rescheduleOrder._id ? "Waa la kaydinayaa..." : "Kaydi waqtiga"}</button></div></form></section></div>}
     </main>
   );
 }

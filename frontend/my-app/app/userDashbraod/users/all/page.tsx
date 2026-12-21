@@ -9,6 +9,18 @@ import { useUserStore, type ManagedUser } from "@/app/userStore/usermanaments";
 type UserForm = { username: string; email: string; phone: string; address: string; isActive: boolean };
 const inputClass = "mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-blue-500";
 
+function getUserActionError(error: unknown, action: "update" | "delete") {
+  const fallback = action === "update" ? "User-ka lama cusboonaysiin." : "User-ka lama tirtirin.";
+  if (!axios.isAxiosError(error)) return fallback;
+  const responseMessage = error.response?.data?.message;
+  if (typeof responseMessage === "string") return responseMessage;
+  if (!error.response) return "Backend-ka lama gaari karo. Hubi inuu socdo, kadibna mar kale isku day.";
+  if (error.response.status === 404) return "Route-ka update/delete lama helin. Dib u bilow backend-ka si routes-ka cusub u shaqeeyaan.";
+  if (error.response.status === 401) return "Login-ka admin-ka wuu dhacay. Mar kale gal.";
+  if (error.response.status === 403) return "Admin access ayaa loo baahan yahay.";
+  return `${fallback} (HTTP ${error.response.status})`;
+}
+
 export default function AllUsersPage() {
   const users = useUserStore((state) => state.users);
   const loading = useUserStore((state) => state.loading);
@@ -37,7 +49,7 @@ export default function AllUsersPage() {
       await updateUser(editing._id, form);
       setEditing(null); setForm(null);
     } catch (requestError: unknown) {
-      setActionError(axios.isAxiosError(requestError) ? requestError.response?.data?.message || "User-ka lama cusboonaysiin." : "User-ka lama cusboonaysiin.");
+      setActionError(getUserActionError(requestError, "update"));
     } finally { setSaving(false); }
   }
 
@@ -45,7 +57,7 @@ export default function AllUsersPage() {
     if (!window.confirm(`Ma hubtaa inaad tirtirayso ${user.username}?`)) return;
     setDeletingId(user._id); setActionError("");
     try { await deleteUser(user._id); }
-    catch (requestError: unknown) { setActionError(axios.isAxiosError(requestError) ? requestError.response?.data?.message || "User-ka lama tirtirin." : "User-ka lama tirtirin."); }
+    catch (requestError: unknown) { setActionError(getUserActionError(requestError, "delete")); }
     finally { setDeletingId(""); }
   }
 
@@ -177,14 +189,14 @@ export default function AllUsersPage() {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[680px] text-left text-sm">
+              <table className="w-full min-w-[760px] text-left text-sm">
                 <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                   <tr>
-                    <th scope="col" className="px-6 py-4 font-semibold">Name</th>
+                    <th scope="col" className="px-6 py-4 font-semibold">User</th>
                     <th scope="col" className="px-6 py-4 font-semibold">Email</th>
                     <th scope="col" className="px-6 py-4 font-semibold">Role</th>
                     <th scope="col" className="px-6 py-4 font-semibold">Status</th>
-                <th scope="col" className="px-6 py-4 text-right font-semibold">Actions</th>
+                    <th scope="col" className="px-6 py-4 text-right font-semibold">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -198,7 +210,12 @@ export default function AllUsersPage() {
                     key={user._id}
                     className="transition hover:bg-blue-50/50"
                   >
-                    <th scope="row" className="whitespace-nowrap px-6 py-4 font-semibold text-slate-900">{displayName}</th>
+                    <th scope="row" className="px-6 py-4 font-semibold text-slate-900">
+                      <div className="flex items-center gap-3">
+                        {user.avatar ? <img src={user.avatar} alt={`${displayName} avatar`} className="h-10 w-10 shrink-0 rounded-full border border-slate-200 object-cover" /> : <span className="block h-10 w-10 shrink-0 rounded-full bg-slate-100" aria-hidden="true" />}
+                        <span className="whitespace-nowrap">{displayName}</span>
+                      </div>
+                    </th>
                     <td className="px-6 py-4 text-slate-600">{user.email}</td>
                     <td className="px-6 py-4">
                       <span

@@ -59,7 +59,7 @@ export const markOwnerNotificationRead = async (
     const notification = await NotificationModel.findOneAndUpdate(
       { _id: notificationId, ownerUserId: req.userId, readAt: null },
       { $set: { readAt: new Date() } },
-      { new: true }
+      { returnDocument: "after" }
     ).select("type title message orderId laundryId readAt createdAt");
 
     if (!notification) {

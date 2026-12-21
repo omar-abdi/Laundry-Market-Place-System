@@ -17,6 +17,7 @@ import {
   Pencil,
   X,
   ImagePlus,
+  Trash2,
 } from "lucide-react";
 
 type Service = {
@@ -46,6 +47,7 @@ export default function MyServicesPage() {
   const [form, setForm] = useState<ServiceForm | null>(null);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [deletingId, setDeletingId] = useState("");
   const imageInputRef = useRef<HTMLInputElement>(null);
 
   function startEditing(service: Service) {
@@ -88,6 +90,17 @@ export default function MyServicesPage() {
     } catch (requestError: unknown) {
       setError(axios.isAxiosError(requestError) ? requestError.response?.data?.message || "Adeegga lama cusboonaysiin." : "Adeegga lama cusboonaysiin.");
     } finally { setSaving(false); }
+  }
+
+  async function handleDeleteService(service: Service) {
+    if (!window.confirm(`Ma hubtaa inaad tirtirayso adeegga ${service.serviceName}?`)) return;
+    setDeletingId(service._id); setError("");
+    try {
+      await axios.delete(`http://localhost:8000/api/services/${service._id}`, { withCredentials: true });
+      setServices((current) => current.filter((item) => item._id !== service._id));
+    } catch (requestError: unknown) {
+      setError(axios.isAxiosError(requestError) ? requestError.response?.data?.message || "Adeegga lama tirtirin." : "Adeegga lama tirtirin.");
+    } finally { setDeletingId(""); }
   }
 
   useEffect(() => {
@@ -275,7 +288,7 @@ export default function MyServicesPage() {
                       {priceLabels[service.priceType]}
                     </span>
                   </div>
-                  <button type="button" onClick={() => startEditing(service)} className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"><Pencil size={16} /> Wax ka beddel adeegga</button>
+                  <div className="grid grid-cols-[1fr_auto] gap-2"><button type="button" onClick={() => startEditing(service)} className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"><Pencil size={16} /> Wax ka beddel</button><button type="button" onClick={() => void handleDeleteService(service)} disabled={deletingId === service._id} aria-label={`Tirtir ${service.serviceName}`} className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 px-3 py-2.5 text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-50"><Trash2 size={16} />{deletingId === service._id ? "..." : "Tirtir"}</button></div>
                 </div>
               </article>
             ))}

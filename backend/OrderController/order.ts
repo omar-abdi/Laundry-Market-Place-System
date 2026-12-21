@@ -144,6 +144,74 @@ export const getMyOrders = async (req: Request, res: Response): Promise<void> =>
   }
 };
 
+// Customer-ku wuxuu baajin karaa ama beddeli karaa pickup-ka order sugaya oo isaga leh.
+export const updateMyOrder = async (req: Request, res: Response): Promise<void> => {
+  if (!req.userId) {
+    res.status(401).json({ message: "Authentication required" });
+    return;
+  }
+  const orderId = req.params.orderId;
+  if (!isValidId(orderId)) {
+    res.status(400).json({ message: "Invalid order ID" });
+    return;
+  }
+  const { action, scheduledAt } = req.body;
+  if (action !== "cancel" && action !== "reschedule") {
+    res.status(400).json({ message: "Action must be cancel or reschedule" });
+    return;
+  }
+  let pickupDate: Date | undefined;
+  if (action === "reschedule") {
+    if (typeof scheduledAt !== "string" || !scheduledAt.trim()) {
+      res.status(400).json({ message: "Pickup time is required" });
+      return;
+    }
+    pickupDate = new Date(scheduledAt);
+    if (Number.isNaN(pickupDate.getTime()) || pickupDate <= new Date()) {
+      res.status(400).json({ message: "Pickup time must be a future date and time" });
+      return;
+    }
+  }
+
+  try {
+    const order = await OrderModel.findOne({ _id: orderId, customerId: req.userId });
+    if (!order) {
+      res.status(404).json({ message: "Order not found" });
+      return;
+    }
+    if (order.status !== "pending") {
+      res.status(409).json({ message: "Only pending orders can be cancelled or rescheduled" });
+      return;
+    }
+
+    if (action === "cancel") order.status = "cancelled";
+    else order.scheduledAt = pickupDate!;
+    await order.save();
+
+    try {
+      const laundry = await LaundryModel.findById(order.laundryId).select("ownerId");
+      const owner = laundry ? await OwnerModel.findOne({ _id: laundry.ownerId, status: "active" }).select("userId") : null;
+      if (owner) {
+        await NotificationModel.create({
+          ownerUserId: owner.userId,
+          laundryId: order.laundryId,
+          orderId: order._id,
+          type: "order_status",
+          title: action === "cancel" ? "Dalab waa la baajiyay" : "Waqtiga pickup-ka waa la beddelay",
+          message: action === "cancel" ? `${order.customerName} ayaa baajiyay ${order.serviceName}.` : `${order.customerName} ayaa beddelay pickup-ka ${order.serviceName}.`,
+        });
+      }
+    } catch (notificationError) {
+      console.error("Customer order change saved, but owner notification could not be created:", notificationError);
+    }
+
+    res.status(200).json({ message: action === "cancel" ? "Order cancelled" : "Pickup time updated", order });
+  } catch (error) {
+    console.error("Failed to update customer order:", error);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
 // An owner can only see orders for their own active laundry.
 export const getLaundryOrders = async (req: Request, res: Response): Promise<void> => {
   if (!req.userId) {
