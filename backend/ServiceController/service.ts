@@ -254,7 +254,7 @@ export const updateService = async (req: Request, res: Response): Promise<void> 
     const service = await ServiceModel.findOneAndUpdate(
       { _id: serviceId, laundryId: result.laundry._id },
       updates,
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     );
     if (!service) {
       res.status(404).json({ message: "Service not found" });
