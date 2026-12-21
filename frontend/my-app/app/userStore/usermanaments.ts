@@ -7,7 +7,11 @@ type User = {
   email: string;
   isAdmin: boolean;
   isActive: boolean;
+  phone?: string;
+  address?: string;
 };
+export type ManagedUser = User;
+export type UserUpdate = Pick<User, "username" | "email" | "phone" | "address" | "isActive">;
 
 type UserManagementStore = {
   users: User[];
@@ -15,6 +19,8 @@ type UserManagementStore = {
   error: string | null;
   getAllUsers: () => Promise<void>;
   getUserById: (id: string) => Promise<User | null>;
+  updateUser: (id: string, updates: UserUpdate) => Promise<User>;
+  deleteUser: (id: string) => Promise<void>;
 };
 
 type ApiUser = Partial<User> & { Name?: string };
@@ -33,6 +39,8 @@ function normalizeUser(user: ApiUser): User {
     email,
     isAdmin: user.isAdmin === true,
     isActive: user.isActive !== false,
+    ...(typeof user.phone === "string" ? { phone: user.phone } : {}),
+    ...(typeof user.address === "string" ? { address: user.address } : {}),
   };
 }
 
@@ -86,5 +94,21 @@ export const useUserStore = create<UserManagementStore>((set) => ({
       });
       return null;
     }
+  },
+
+  updateUser: async (id, updates) => {
+    const response = await axios.put<{ user: ApiUser }>(
+      `http://localhost:8000/api/users/${id}`,
+      updates,
+      { withCredentials: true }
+    );
+    const user = normalizeUser(response.data.user);
+    set((state) => ({ users: state.users.map((entry) => entry._id === id ? user : entry) }));
+    return user;
+  },
+
+  deleteUser: async (id) => {
+    await axios.delete(`http://localhost:8000/api/users/${id}`, { withCredentials: true });
+    set((state) => ({ users: state.users.filter((entry) => entry._id !== id) }));
   },
 }));

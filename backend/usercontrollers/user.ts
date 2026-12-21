@@ -204,6 +204,12 @@ export const deleteUser = async (req: Request, res: Response) => {
   const { userId } = req.params;
 
   try {
+    if (!userId || !/^[a-f\d]{24}$/i.test(userId)) {
+      return res.status(400).json({ message: "Invalid user ID" });
+    }
+    if (userId === req.userId) {
+      return res.status(400).json({ message: "You cannot delete your own account here" });
+    }
     const user = await UserModel.findById(userId);
 
     if (!user) {
@@ -212,11 +218,18 @@ export const deleteUser = async (req: Request, res: Response) => {
       });
     }
 
-    const deletedUser = await UserModel.findByIdAndDelete(userId);
+    if (user.isAdmin) {
+      const activeAdmins = await UserModel.countDocuments({ isAdmin: true, isActive: true });
+      if (user.isActive && activeAdmins <= 1) {
+        return res.status(409).json({ message: "The last active admin cannot be deleted" });
+      }
+    }
+
+    await UserModel.findByIdAndDelete(userId);
 
     res.status(200).json({
       message: "User deleted successfully",
-      user: deletedUser,
+      userId,
     });
 
   } catch (error: any) {
@@ -231,22 +244,51 @@ export const deleteUser = async (req: Request, res: Response) => {
 // Update User
 export const updateUser = async (req: Request, res: Response) => {
   const { userId } = req.params;
-  const { Name, email, password, isAdmin } = req.body;
+  const { username, email, phone, address, isActive } = req.body;
 
   try {
-    const user = await UserModel.findById(userId);
-
-    if (!user) {
-      return res.status(404).json({
-        message: "User not found",
-      });
+    if (!userId || !/^[a-f\d]{24}$/i.test(userId)) {
+      return res.status(400).json({ message: "Invalid user ID" });
+    }
+    if (username !== undefined && (typeof username !== "string" || !username.trim())) {
+      return res.status(400).json({ message: "Username is required" });
+    }
+    if (email !== undefined && (typeof email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))) {
+      return res.status(400).json({ message: "A valid email is required" });
+    }
+    if (phone !== undefined && typeof phone !== "string") {
+      return res.status(400).json({ message: "Phone must be text" });
+    }
+    if (address !== undefined && typeof address !== "string") {
+      return res.status(400).json({ message: "Address must be text" });
+    }
+    if (isActive !== undefined && typeof isActive !== "boolean") {
+      return res.status(400).json({ message: "Status must be active or inactive" });
+    }
+    const updates: { username?: string; email?: string; phone?: string; address?: string; isActive?: boolean } = {};
+    if (username !== undefined) updates.username = username.trim();
+    if (email !== undefined) updates.email = email.trim().toLowerCase();
+    if (phone !== undefined) updates.phone = phone.trim();
+    if (address !== undefined) updates.address = address.trim();
+    if (isActive !== undefined) updates.isActive = isActive;
+    if (Object.keys(updates).length === 0) {
+      return res.status(400).json({ message: "Provide at least one user field to update" });
+    }
+    if (userId === req.userId && isActive === false) {
+      return res.status(400).json({ message: "You cannot deactivate your own account here" });
+    }
+    const currentUser = await UserModel.findById(userId);
+    if (!currentUser) return res.status(404).json({ message: "User not found" });
+    if (currentUser.isAdmin && currentUser.isActive && isActive === false) {
+      const activeAdmins = await UserModel.countDocuments({ isAdmin: true, isActive: true });
+      if (activeAdmins <= 1) return res.status(409).json({ message: "The last active admin cannot be deactivated" });
     }
 
     const updatedUser = await UserModel.findByIdAndUpdate(
       userId,
-      { Name, email, password, isAdmin },
-      { new: true }
-    );
+      updates,
+      { new: true, runValidators: true }
+    ).select("-password");
 
     res.status(200).json({
       message: "User updated successfully",
@@ -254,6 +296,8 @@ export const updateUser = async (req: Request, res: Response) => {
     });
 
   } catch (error: any) {
+    if (error?.code === 11000) return res.status(409).json({ message: "Email already exists" });
+    if (error?.name === "ValidationError") return res.status(400).json({ message: "Please check the user information" });
     console.error(error);
     res.status(500).json({
       message: "Server error",

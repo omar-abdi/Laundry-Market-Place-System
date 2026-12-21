@@ -1,15 +1,53 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
-import { useUserStore } from "@/app/userStore/usermanaments";
+import axios from "axios";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { Pencil, Trash2, X } from "lucide-react";
+import { useUserStore, type ManagedUser } from "@/app/userStore/usermanaments";
+
+type UserForm = { username: string; email: string; phone: string; address: string; isActive: boolean };
+const inputClass = "mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-blue-500";
 
 export default function AllUsersPage() {
   const users = useUserStore((state) => state.users);
   const loading = useUserStore((state) => state.loading);
   const error = useUserStore((state) => state.error);
   const getAllUsers = useUserStore((state) => state.getAllUsers);
+  const updateUser = useUserStore((state) => state.updateUser);
+  const deleteUser = useUserStore((state) => state.deleteUser);
   const [search, setSearch] = useState("");
+  const [editing, setEditing] = useState<ManagedUser | null>(null);
+  const [form, setForm] = useState<UserForm | null>(null);
+  const [actionError, setActionError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState("");
+
+  function startEditing(user: ManagedUser) {
+    setEditing(user);
+    setForm({ username: user.username, email: user.email, phone: user.phone || "", address: user.address || "", isActive: user.isActive });
+    setActionError("");
+  }
+
+  async function handleUpdate(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editing || !form) return;
+    setSaving(true); setActionError("");
+    try {
+      await updateUser(editing._id, form);
+      setEditing(null); setForm(null);
+    } catch (requestError: unknown) {
+      setActionError(axios.isAxiosError(requestError) ? requestError.response?.data?.message || "User-ka lama cusboonaysiin." : "User-ka lama cusboonaysiin.");
+    } finally { setSaving(false); }
+  }
+
+  async function handleDelete(user: ManagedUser) {
+    if (!window.confirm(`Ma hubtaa inaad tirtirayso ${user.username}?`)) return;
+    setDeletingId(user._id); setActionError("");
+    try { await deleteUser(user._id); }
+    catch (requestError: unknown) { setActionError(axios.isAxiosError(requestError) ? requestError.response?.data?.message || "User-ka lama tirtirin." : "User-ka lama tirtirin."); }
+    finally { setDeletingId(""); }
+  }
 
   useEffect(() => {
     void getAllUsers();
@@ -146,7 +184,7 @@ export default function AllUsersPage() {
                     <th scope="col" className="px-6 py-4 font-semibold">Email</th>
                     <th scope="col" className="px-6 py-4 font-semibold">Role</th>
                     <th scope="col" className="px-6 py-4 font-semibold">Status</th>
-                    <th scope="col" className="px-6 py-4 text-right font-semibold">Details</th>
+                <th scope="col" className="px-6 py-4 text-right font-semibold">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -179,9 +217,11 @@ export default function AllUsersPage() {
                       </span>
                     </td>
                     <td className="px-6 py-4 text-right">
-                      <Link href={`/userDashbraod/users/${user._id}`} className="font-semibold text-blue-700 hover:text-blue-900">
-                        View user <span aria-hidden="true">&rarr;</span>
-                      </Link>
+                      <div className="flex items-center justify-end gap-2">
+                        <Link href={`/userDashbraod/users/${user._id}`} className="rounded-lg px-2 py-2 font-semibold text-blue-700 hover:bg-blue-50">View</Link>
+                        <button type="button" onClick={() => startEditing(user)} aria-label={`Update ${displayName}`} className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 hover:text-blue-700"><Pencil className="h-4 w-4" /></button>
+                        <button type="button" onClick={() => void handleDelete(user)} disabled={deletingId === user._id} aria-label={`Delete ${displayName}`} className="rounded-lg p-2 text-slate-600 hover:bg-red-50 hover:text-red-700 disabled:opacity-50"><Trash2 className="h-4 w-4" /></button>
+                      </div>
                     </td>
                   </tr>
                 );
@@ -190,7 +230,9 @@ export default function AllUsersPage() {
               </table>
             </div>
           )}
+          {actionError && <p role="alert" className="mx-5 mb-5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 sm:mx-7">{actionError}</p>}
         </section>
+        {editing && form && <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4"><section role="dialog" aria-modal="true" aria-labelledby="edit-user-title" className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white shadow-2xl"><header className="flex items-center justify-between border-b border-slate-100 p-5"><div><p className="text-xs font-bold uppercase tracking-wide text-blue-700">Administration</p><h2 id="edit-user-title" className="mt-1 text-xl font-bold text-slate-900">Update user</h2></div><button type="button" onClick={() => { setEditing(null); setForm(null); }} disabled={saving} aria-label="Close" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 disabled:opacity-50"><X className="h-5 w-5" /></button></header><form onSubmit={handleUpdate} className="space-y-4 p-5"><label className="block text-sm font-semibold text-slate-700">Name<input required maxLength={100} value={form.username} onChange={(event) => setForm({ ...form, username: event.target.value })} className={inputClass} /></label><label className="block text-sm font-semibold text-slate-700">Email<input required type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} className={inputClass} /></label><label className="block text-sm font-semibold text-slate-700">Phone<input value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} className={inputClass} /></label><label className="block text-sm font-semibold text-slate-700">Address<input value={form.address} onChange={(event) => setForm({ ...form, address: event.target.value })} className={inputClass} /></label><label className="flex items-center gap-3 rounded-xl bg-slate-50 p-3 text-sm font-semibold text-slate-700"><input type="checkbox" checked={form.isActive} onChange={(event) => setForm({ ...form, isActive: event.target.checked })} className="h-4 w-4 accent-blue-700" />Account active</label>{actionError && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{actionError}</p>}<div className="flex justify-end gap-3 border-t border-slate-100 pt-4"><button type="button" onClick={() => { setEditing(null); setForm(null); }} disabled={saving} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700">Cancel</button><button disabled={saving} className="rounded-xl bg-blue-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-800 disabled:opacity-60">{saving ? "Saving..." : "Save changes"}</button></div></form></section></div>}
       </div>
     </main>
   );

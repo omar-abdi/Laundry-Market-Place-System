@@ -5,6 +5,8 @@ import {
   loginUser,
   logoutUser,
   registerUser,
+  updateUser,
+  deleteUser,
 } from "../usercontrollers/user.ts";
 import authMiddleware from "../Middleware/auth.ts";
 import onlyAdmin from "../security/adminroute.ts";
@@ -20,6 +22,8 @@ router.post("/logout", logoutUser);
 
 router.get("/all", authMiddleware  ,onlyAdmin  ,getAllUsers);
 router.get("/:userId", authMiddleware, onlyAdmin, getUserById);
+router.put("/:userId", authMiddleware, onlyAdmin, updateUser);
+router.delete("/:userId", authMiddleware, onlyAdmin, deleteUser);
 
 
 
