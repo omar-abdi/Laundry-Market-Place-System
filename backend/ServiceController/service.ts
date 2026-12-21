@@ -131,13 +131,17 @@ export const createService = async (req: Request, res: Response): Promise<void> 
       return;
     }
 
-    const { serviceName, description, price, priceType } = req.body;
+    const { serviceName, description, imageUrl, price, priceType } = req.body;
     if (typeof serviceName !== "string" || !serviceName.trim()) {
       res.status(400).json({ message: "Service name is required" });
       return;
     }
     if (description !== undefined && typeof description !== "string") {
       res.status(400).json({ message: "Description must be text" });
+      return;
+    }
+    if (imageUrl !== undefined && (typeof imageUrl !== "string" || (imageUrl && !/^https?:\/\//i.test(imageUrl)))) {
+      res.status(400).json({ message: "Image URL must be a valid HTTP URL" });
       return;
     }
     if (typeof price !== "number" || !Number.isFinite(price) || price < 0) {
@@ -153,6 +157,7 @@ export const createService = async (req: Request, res: Response): Promise<void> 
       laundryId: result.laundry._id,
       serviceName: serviceName.trim(),
       ...(typeof description === "string" ? { description: description.trim() } : {}),
+      ...(typeof imageUrl === "string" && imageUrl.trim() ? { imageUrl: imageUrl.trim() } : {}),
       price,
       priceType: priceType as ServicePriceType,
       status: "active",
@@ -189,10 +194,11 @@ export const updateService = async (req: Request, res: Response): Promise<void> 
       return;
     }
 
-    const { serviceName, description, price, priceType, status } = req.body;
+    const { serviceName, description, imageUrl, price, priceType, status } = req.body;
     const updates: {
       serviceName?: string;
       description?: string;
+      imageUrl?: string;
       price?: number;
       priceType?: ServicePriceType;
       status?: ServiceStatus;
@@ -211,6 +217,13 @@ export const updateService = async (req: Request, res: Response): Promise<void> 
         return;
       }
       updates.description = description.trim();
+    }
+    if (imageUrl !== undefined) {
+      if (typeof imageUrl !== "string" || (imageUrl && !/^https?:\/\//i.test(imageUrl))) {
+        res.status(400).json({ message: "Image URL must be a valid HTTP URL" });
+        return;
+      }
+      updates.imageUrl = imageUrl.trim();
     }
     if (price !== undefined) {
       if (typeof price !== "number" || !Number.isFinite(price) || price < 0) {

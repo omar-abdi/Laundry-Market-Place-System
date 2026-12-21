@@ -1,10 +1,11 @@
 
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import axios from "axios";
+import { ImagePlus } from "lucide-react";
 
 type PriceType = "per_item" | "per_kg" | "fixed";
 
@@ -14,12 +15,36 @@ export default function AddServicePage() {
   const [formData, setFormData] = useState({
     serviceName: "",
     description: "",
+    imageUrl: "",
     price: "",
     priceType: "per_item" as PriceType,
   });
 
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const imageInputRef = useRef<HTMLInputElement>(null);
+
+  const handleImageUpload = async (event: ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) { setError("Fadlan dooro image file ah."); input.value = ""; return; }
+    if (file.size > 5 * 1024 * 1024) { setError("Sawirku waa inuu ka yaraadaa 5 MB."); input.value = ""; return; }
+    const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
+    const uploadPreset = process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET;
+    if (!cloudName || !uploadPreset) { setError("Cloudinary lama dejin. Hubi cloud name iyo upload preset-ka."); input.value = ""; return; }
+    setError(""); setUploading(true);
+    try {
+      const data = new FormData(); data.append("file", file); data.append("upload_preset", uploadPreset);
+      const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, { method: "POST", body: data });
+      const result = await response.json();
+      if (!response.ok || !result.secure_url) throw new Error(result?.error?.message || "Sawirka lama upload-gareyn.");
+      setFormData((current) => ({ ...current, imageUrl: result.secure_url }));
+    } catch (uploadError) {
+      setError(uploadError instanceof Error ? uploadError.message : "Sawirka lama upload-gareyn.");
+    } finally { setUploading(false); input.value = ""; }
+  };
 
   // Xogta form-ka ayaa hal state lagu cusbooneysiinayaa
   const handleChange = (
@@ -44,6 +69,7 @@ export default function AddServicePage() {
       return;
     }
 
+    if (uploading) return;
     setSaving(true);
 
     try {
@@ -125,6 +151,16 @@ export default function AddServicePage() {
           </div>
 
           <div>
+            <label>Sawirka adeegga</label>
+            <div className="mt-2 flex flex-wrap items-center gap-4 rounded-xl border border-slate-200 p-4">
+              {formData.imageUrl ? <img src={formData.imageUrl} alt="Sawirka adeegga" className="h-24 w-32 rounded-lg object-cover" /> : <div className="flex h-24 w-32 items-center justify-center rounded-lg bg-slate-100 text-slate-400"><ImagePlus /></div>}
+              <div className="flex-1 text-sm text-slate-500">PNG, JPG ama WebP; ugu badnaan 5 MB.</div>
+              <input ref={imageInputRef} type="file" accept="image/*" onChange={handleImageUpload} className="sr-only" aria-label="Upload service image" />
+              <button type="button" onClick={() => imageInputRef.current?.click()} disabled={uploading || saving} className="rounded-lg border px-4 py-2 text-sm font-semibold disabled:opacity-60">{uploading ? "Waa la upload-gareynayaa..." : formData.imageUrl ? "Beddel sawirka" : "Ku dar sawir"}</button>
+            </div>
+          </div>
+
+          <div>
             <label>Qiimaha</label>
             <input
               className="mt-2 w-full rounded-lg border p-3"
@@ -155,7 +191,7 @@ export default function AddServicePage() {
 
           <button
             type="submit"
-            disabled={saving}
+            disabled={saving || uploading}
             className="w-full rounded-lg bg-sky-900 p-3 font-semibold text-white disabled:opacity-50"
           >
             {saving ? "Waa la kaydinayaa..." : "Diiwaangeli adeegga"}

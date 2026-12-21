@@ -88,16 +88,18 @@ export default function CartPage() {
           <div className="mt-8 grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
             <section className="space-y-3">
               {items.map((item) => (
-                <article key={item.serviceId} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                  <div className="flex items-start justify-between gap-3">
-                    <div><p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{item.laundryName}</p><h2 className="mt-1 text-lg font-bold text-sky-900">{item.serviceName}</h2><p className="mt-1 text-sm text-slate-600">{item.price.toLocaleString("en-US", { maximumFractionDigits: 2 })} / {priceLabels[item.priceType]}</p></div>
-                    <button type="button" onClick={() => removeFromCart(item.serviceId)} aria-label={`Ka saar ${item.serviceName}`} className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
-                  </div>
+                <article key={item.serviceId} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                  {item.imageUrl ? <img src={item.imageUrl} alt={`${item.serviceName} sawir`} className="h-48 w-full object-cover" /> : <div className="flex h-32 items-center justify-center bg-sky-50"><ShoppingCart className="h-9 w-9 text-sky-300" /></div>}
+                  <div className="p-5">
+                    <div className="flex items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{item.laundryName}</p><h2 className="mt-1 text-xl font-bold text-sky-900">{item.serviceName}</h2></div><button type="button" onClick={() => removeFromCart(item.serviceId)} aria-label={`Ka saar ${item.serviceName}`} className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /></button></div>
+                    {item.description && <p className="mt-3 border-t border-slate-100 pt-3 text-sm leading-6 text-slate-600">{item.description}</p>}
+                    <div className="mt-4 rounded-xl bg-sky-50 p-4"><p className="text-xs font-semibold uppercase tracking-wide text-sky-700">Qiimaha adeegga</p><p className="mt-1 text-xl font-extrabold text-sky-950">{item.price.toLocaleString("en-US", { maximumFractionDigits: 2 })} <span className="text-sm font-semibold">/ {priceLabels[item.priceType]}</span></p></div>
                   <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-4">
                     <label htmlFor={`quantity-${item.serviceId}`} className="text-sm font-semibold text-slate-700">{item.priceType === "per_kg" ? "Tirada (kg)" : item.priceType === "per_item" ? "Tirada" : "Tirada"}</label>
                     <input id={`quantity-${item.serviceId}`} type="number" min={item.priceType === "fixed" ? 1 : item.priceType === "per_kg" ? 0.1 : 1} step={item.priceType === "per_kg" ? 0.1 : 1} value={item.quantity} disabled={item.priceType === "fixed"} onChange={(event) => { const quantity = event.currentTarget.valueAsNumber; if (Number.isFinite(quantity) && quantity > 0) updateQuantity(item.serviceId, quantity); }} className="w-24 rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-sky-500 disabled:bg-slate-100" />
                   </div>
                   <p className="mt-3 text-right text-sm font-bold text-sky-900">Wadarta: {(item.price * item.quantity).toLocaleString("en-US", { maximumFractionDigits: 2 })}</p>
+                  </div>
                 </article>
               ))}
               <Link href="/pages/laundries" className="inline-flex text-sm font-semibold text-sky-900 hover:underline">+ Ku dar adeeg kale</Link>

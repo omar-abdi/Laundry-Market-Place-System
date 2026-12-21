@@ -97,7 +97,7 @@ export default function Navbar() {
                 className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-sky-900 transition hover:bg-white"
               >
                 <span className="flex h-8 w-8 items-center justify-center rounded-full bg-sky-900 text-xs font-bold uppercase text-slate-50">
-                  {user.username?.charAt(0) || "U"}
+                  {user.avatar?.charAt(0) || "U"}
                 </span>
                 <span className="max-w-28 truncate">{user.username}</span>
                 <ChevronDown className="h-4 w-4 text-slate-400" />

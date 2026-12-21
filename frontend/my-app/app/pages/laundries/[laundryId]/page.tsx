@@ -14,6 +14,7 @@ type LaundryService = {
   laundryId: string;
   serviceName: string;
   description?: string;
+  imageUrl?: string;
   price: number;
   priceType: "per_item" | "per_kg" | "fixed";
 };
@@ -93,7 +94,9 @@ export default function LaundryDetailsPage() {
           ) : (
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               {services.map((service) => (
-                <article key={service._id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                <article key={service._id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                  {service.imageUrl && <img src={service.imageUrl} alt={`${service.serviceName} sawir`} className="h-44 w-full object-cover" />}
+                  <div className="p-5">
                   <h3 className="text-lg font-bold text-sky-900">{service.serviceName}</h3>
                   {service.description && <p className="mt-2 text-sm leading-6 text-slate-600">{service.description}</p>}
                   <div className="mt-5 flex items-baseline justify-between gap-3 border-t border-slate-100 pt-4">
@@ -108,6 +111,8 @@ export default function LaundryDetailsPage() {
                         laundryId: service.laundryId || laundry._id,
                         laundryName: laundry.laundryName,
                         serviceName: service.serviceName,
+                        description: service.description,
+                        imageUrl: service.imageUrl,
                         price: service.price,
                         priceType: service.priceType,
                       });
@@ -116,6 +121,7 @@ export default function LaundryDetailsPage() {
                     }}
                     className="mt-5 w-full rounded-xl bg-sky-900 px-4 py-3 text-sm font-bold text-white transition hover:bg-sky-800"
                   >{addedServiceId === service._id ? "Cart-ka waa lagu daray ✓" : "Ku dar cart-ka"}</button>
+                  </div>
                 </article>
               ))}
             </div>

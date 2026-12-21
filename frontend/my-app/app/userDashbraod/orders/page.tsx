@@ -24,6 +24,8 @@ import {
 type CustomerOrder = {
   _id: string;
   serviceName: string;
+  serviceImageUrl?: string;
+  serviceDescription?: string;
   price: number;
   priceType: "per_item" | "per_kg" | "fixed";
   quantity: number;
@@ -425,22 +427,22 @@ export default function MyOrdersPage() {
                       className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md"
                     >
                       {/* Order top section */}
-                      <div className="flex flex-col justify-between gap-4 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:p-6">
-                        <div className="flex items-center gap-4">
-                          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-                            <Shirt size={23} />
-                          </div>
-                          <div className="min-w-0">
+                      <div className="grid gap-5 border-b border-slate-100 p-5 sm:grid-cols-[180px_1fr] sm:p-6 lg:grid-cols-[220px_1fr_auto]">
+                        {order.serviceImageUrl ? <img src={order.serviceImageUrl} alt={`${order.serviceName} sawir`} className="h-40 w-full rounded-xl object-cover sm:h-36 lg:h-40" /> : <div className="flex h-32 items-center justify-center rounded-xl bg-blue-50 text-blue-600 sm:h-36 lg:h-40"><Shirt size={34} /></div>}
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-blue-700"><Shirt size={14} /> Adeegga dalabka</div>
+                          <div className="mt-2">
                             <h3 className="text-lg font-bold text-slate-900">
                               {order.serviceName}
                             </h3>
+                            {order.serviceDescription && <p className="mt-2 text-sm leading-6 text-slate-600">{order.serviceDescription}</p>}
                             <p className="mt-1 break-all text-xs text-slate-400">
                               Order ID: #{order._id}
                             </p>
                           </div>
                         </div>
 
-                        <div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end">
+                        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-slate-50 p-4 sm:col-span-2 lg:col-span-1 lg:min-w-44 lg:flex-col lg:items-end">
                           <span
                             className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-bold ring-1 ${status.color}`}
                           >

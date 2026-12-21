@@ -21,6 +21,8 @@ type Order = {
   laundryId: mongoose.Types.ObjectId;
   serviceId: mongoose.Types.ObjectId;
   serviceName: string;
+  serviceImageUrl?: string;
+  serviceDescription?: string;
   price: number;
   priceType: OrderPriceType;
   quantity: number;
@@ -56,6 +58,8 @@ const orderSchema = new mongoose.Schema<Order>(
       required: true,
     },
     serviceName: { type: String, required: true, trim: true },
+    serviceImageUrl: { type: String, trim: true, maxlength: 2048 },
+    serviceDescription: { type: String, trim: true, maxlength: 1000 },
     price: { type: Number, required: true, min: 0 },
     priceType: {
       type: String,

@@ -89,6 +89,8 @@ export const createOrder = async (req: Request, res: Response): Promise<void> =>
       laundryId: service.laundryId,
       serviceId: service._id,
       serviceName: service.serviceName,
+      ...(service.imageUrl ? { serviceImageUrl: service.imageUrl } : {}),
+      ...(service.description ? { serviceDescription: service.description } : {}),
       price: service.price,
       priceType: service.priceType,
       quantity,

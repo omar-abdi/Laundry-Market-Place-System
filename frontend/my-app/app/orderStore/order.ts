@@ -6,6 +6,8 @@ export type CartService = {
   laundryId: string;
   laundryName: string;
   serviceName: string;
+  description?: string;
+  imageUrl?: string;
   price: number;
   priceType: "per_item" | "per_kg" | "fixed";
   quantity: number;

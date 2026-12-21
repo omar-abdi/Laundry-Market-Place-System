@@ -7,6 +7,7 @@ export type Service = {
   laundryId: mongoose.Types.ObjectId;
   serviceName: string;
   description?: string;
+  imageUrl?: string;
   price: number;
   priceType: ServicePriceType;
   status: ServiceStatus;
@@ -31,6 +32,11 @@ const serviceSchema = new mongoose.Schema<Service>(
       type: String,
       trim: true,
       maxlength: 1000,
+    },
+    imageUrl: {
+      type: String,
+      trim: true,
+      maxlength: 2048,
     },
     price: {
       type: Number,
