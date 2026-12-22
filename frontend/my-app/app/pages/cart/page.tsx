@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import axios from "axios";
 import { ArrowLeft, Loader2, ShoppingCart, Trash2 } from "lucide-react";
@@ -11,6 +11,7 @@ const priceLabels = { per_item: "per item", per_kg: "per kg", fixed: "fixed pric
 
 export default function CartPage() {
   const { items, updateQuantity, removeFromCart } = useOrderStore();
+  const clearCart = useOrderStore((state) => state.clearCart);
   const user = useUserStore((state) => state.user);
   const hasHydrated = useUserStore((state) => state.hasHydrated);
   const [phone, setPhone] = useState<string | null>(null);
@@ -20,6 +21,29 @@ export default function CartPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [isOwner, setIsOwner] = useState(false);
+  const [checkingOwner, setCheckingOwner] = useState(true);
+
+  useEffect(() => {
+    if (!hasHydrated) return;
+    if (!user) {
+      setCheckingOwner(false);
+      return;
+    }
+    let active = true;
+    axios.get<{ isOwner: boolean }>("http://localhost:8000/api/owner-dashboard/role-check", {
+      withCredentials: true,
+    }).then((response) => {
+      if (!active) return;
+      setIsOwner(response.data.isOwner);
+      if (response.data.isOwner) clearCart();
+    }).catch(() => {
+      if (active) setIsOwner(false);
+    }).finally(() => {
+      if (active) setCheckingOwner(false);
+    });
+    return () => { active = false; };
+  }, [clearCart, hasHydrated, user]);
 
   const total = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
 
@@ -64,7 +88,15 @@ export default function CartPage() {
     }
   }
 
-  if (!hasHydrated) return <div className="flex min-h-[60vh] items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-sky-900" /></div>;
+  if (!hasHydrated || checkingOwner) return <div className="flex min-h-[60vh] items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-sky-900" /></div>;
+
+  if (isOwner) return (
+    <main className="mx-auto max-w-3xl px-4 py-16 text-center">
+      <h1 className="text-2xl font-extrabold text-sky-900">Owner-ku dalab ma samayn karo</h1>
+      <p className="mt-3 text-sm text-slate-600">Waxaad booqan kartaa bogagga laundries-ka, laakiin dalab macmiil ma samayn kartid.</p>
+      <Link href="/owner-dashboard" className="mt-6 inline-flex rounded-xl bg-sky-900 px-5 py-3 text-sm font-bold text-white">Aad Owner Dashboard-ka</Link>
+    </main>
+  );
 
   return (
     <main className="min-h-[calc(100vh-76px)] bg-slate-50 px-4 py-8 sm:px-6 sm:py-12 lg:px-8">

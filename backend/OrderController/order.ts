@@ -63,6 +63,13 @@ export const createOrder = async (req: Request, res: Response): Promise<void> =>
   }
 
   try {
+    // Qof kasta oo leh owner profile dalab macmiil ma samayn karo.
+    const ownerAccount = await OwnerModel.exists({ userId });
+    if (ownerAccount) {
+      res.status(403).json({ message: "Owners cannot place customer orders" });
+      return;
+    }
+
     // Isla mar ahaantaana soo qaado macmiilka iyo adeegga firfircoon.
     const [user, service] = await Promise.all([
       UserModel.findById(userId).select("username email phone address isActive"),

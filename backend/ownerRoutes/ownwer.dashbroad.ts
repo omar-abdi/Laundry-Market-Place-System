@@ -9,6 +9,22 @@ import {
 
 const router = Router();
 
+// U oggolow frontend-ka inuu ogaado owner role-ka xitaa haddii owner-ku inactive yahay.
+router.get("/role-check", authMiddleware, async (req: Request, res: Response) => {
+  if (!req.userId) {
+    res.status(401).json({ message: "Authentication required" });
+    return;
+  }
+
+  try {
+    const isOwner = Boolean(await ownerModel.exists({ userId: req.userId }));
+    res.status(200).json({ isOwner });
+  } catch (error) {
+    console.error("Owner role check failed:", error);
+    res.status(500).json({ message: "Could not check account role" });
+  }
+});
+
 const requireActiveOwner = async (
   req: Request,
   res: Response,

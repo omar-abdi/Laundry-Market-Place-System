@@ -63,25 +63,52 @@ export const getAllLaundries = async (_req: Request, res: Response) => {
 };
 
 // Get Laundry By ID
+
 export const getLaundryById = async (req: Request, res: Response) => {
   try {
     const { laundryId } = req.params;
 
+    // Validate Laundry ID
     if (!mongoose.isValidObjectId(laundryId)) {
-      return res.status(400).json({ message: "Invalid Laundry ID" });
+      return res.status(400).json({
+        message: "Invalid Laundry ID",
+      });
     }
 
-    const laundry = await LaundryModel.findOne({ _id: laundryId, status: "active" }).select("laundryName phone email address description avatar status createdAt");
+    // Find active laundry and populate owner information
+    const laundry = await LaundryModel.findOne({
+      _id: laundryId,
+      status: "active",
+    })
+      .select(
+        "laundryName phone email address description avatar status createdAt ownerId"
+      )
+      .populate({
+        path: "ownerId",
+        select: "fullName phone email address city country",
+        match: { status: "active" },
+      });
 
+    // Check laundry existence
     if (!laundry) {
-      return res.status(404).json({ message: "Laundry not found" });
+      return res.status(404).json({
+        message: "Laundry not found",
+      });
     }
 
-    return res.status(200).json({ laundry });
+    return res.status(200).json({
+      laundry,
+    });
+
   } catch (error) {
-    return res.status(500).json({ message: "Server error" });
+    console.error("Get Laundry By ID Error:", error);
+
+    return res.status(500).json({
+      message: "Server error",
+    });
   }
 };
+
 
 // Update Laundry
 export const updateLaundry = async (req: Request, res: Response) => {

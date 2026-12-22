@@ -50,8 +50,8 @@ export default function Navbar() {
       setIsOwner(false);
       return () => { active = false; };
     }
-    axios.get("http://localhost:8000/api/owner-dashboard/dashboard-summary", { withCredentials: true })
-      .then(() => { if (active) setIsOwner(true); })
+    axios.get<{ isOwner: boolean }>("http://localhost:8000/api/owner-dashboard/role-check", { withCredentials: true })
+      .then((response) => { if (active) setIsOwner(response.data.isOwner); })
       .catch(() => { if (active) setIsOwner(false); });
     return () => { active = false; };
   }, [user?._id]);
@@ -85,7 +85,7 @@ export default function Navbar() {
         </Link>
 
         <div className="hidden items-center gap-1 lg:flex">
-          {navigation.map(({ label, href }) => {
+          {navigation.filter(({ label }) => label !== "Cart" || !isOwner).map(({ label, href }) => {
             const active = (label === "Services" && pathname.startsWith("/pages/services")) || (label === "Contact" && pathname.startsWith("/pages/contact"));
             return (
               <Link
@@ -154,7 +154,7 @@ export default function Navbar() {
       {isOpen && (
         <div className="border-t border-slate-200 bg-slate-50 px-4 pb-5 pt-3 lg:hidden">
           <div className="mx-auto max-w-7xl space-y-1">
-            {navigation.map(({ label, href, icon: Icon }) => (
+            {navigation.filter(({ label }) => label !== "Cart" || !isOwner).map(({ label, href, icon: Icon }) => (
               <Link
                 key={label}
                 href={href}

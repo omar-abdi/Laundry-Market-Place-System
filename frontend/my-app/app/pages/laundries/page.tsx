@@ -2,9 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import axios from "axios";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { Loader2, MapPin, Search, Shirt } from "lucide-react";
-import { useUserStore } from "@/app/userStore/user";
 
 type Laundry = {
   _id: string;
@@ -18,8 +17,6 @@ type Laundry = {
 };
 
 export default function LaundriesPage() {
-  const router = useRouter();
-  const user = useUserStore((state) => state.user);
   const [laundries, setLaundries] = useState<Laundry[]>([]);
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
@@ -40,15 +37,6 @@ export default function LaundriesPage() {
     }),
     [laundries, query]
   );
-
-  function handleViewDetails(laundryId: string) {
-    const detailsPath = `/pages/laundries/${laundryId}`;
-    if (!user) {
-      router.push(`/pages/login?redirect=${encodeURIComponent(detailsPath)}`);
-      return;
-    }
-    router.push(detailsPath);
-  }
 
   return (
     <main className="min-h-[calc(100vh-76px)] bg-slate-50 px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
@@ -113,9 +101,9 @@ export default function LaundriesPage() {
                     {laundry.address}
                   </p>
                   {laundry.description && <p className="mt-3 line-clamp-2 text-sm leading-6 text-slate-500">{laundry.description}</p>}
-                  <button type="button" onClick={() => handleViewDetails(laundry._id)} className="mt-auto mt-5 inline-flex items-center justify-center rounded-xl bg-sky-900 px-4 py-3 text-sm font-bold text-slate-50 transition hover:bg-sky-800">
+                  <Link href={`/pages/laundries/${laundry._id}`} className="mt-5 inline-flex items-center justify-center rounded-xl bg-sky-900 px-4 py-3 text-sm font-bold text-slate-50 transition hover:bg-sky-800">
                     View details and services
-                  </button>
+                  </Link>
                 </div>
               </article>
             ))}
