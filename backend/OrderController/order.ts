@@ -8,78 +8,101 @@ import OwnerModel from "../ownerModal/owner.ts";
 import NotificationModel from "../NotificationModel/notification.ts";
 import EmployeeModel from "../empolyee.modal/emp.modal.ts";
 
+// Hubi in aqoonsiga la soo diray uu yahay qoraal ObjectId sax ah.
 const isValidId = (id: unknown): id is string =>
   typeof id === "string" && mongoose.Types.ObjectId.isValid(id);
 
+// Ka raadi owner firfircoon iyo laundry firfircoon oo isaga u gaar ah.
 const getOwnerLaundry = async (userId: string) => {
+  // Owner-ka ku raadi userId-ga ka yimid token-ka login-ka.
   const owner = await OwnerModel.findOne({ userId, status: "active" });
+  // Haddii owner sax ah la waayo, null ku celi.
   if (!owner) return null;
+  // Soo celi laundry-ga firfircoon ee owner-kan leeyahay.
   return LaundryModel.findOne({ ownerId: owner._id, status: "active" });
 };
 
-// Authenticated customers can create orders for public, active services.
+// Macmiil soo galay ayaa dalban kara adeeg firfircoon oo dadweynuhu arki karo.
 export const createOrder = async (req: Request, res: Response): Promise<void> => {
+  // Ka qaado userId-ga middleware-ka xaqiijiyay cookie-ga.
   const userId = req.userId;
+  // Jooji haddii codsigu aanu lahayn user la xaqiijiyay.
   if (!userId) {
     res.status(401).json({ message: "Authentication required" });
     return;
   }
 
+  // Ka akhri xogta adeegga iyo pickup-ka jirka codsiga.
   const { serviceId, quantity, scheduledAt, phone, address, notes } = req.body;
+  // Hubi in aqoonsiga adeeggu sax yahay.
   if (!isValidId(serviceId)) {
     res.status(400).json({ message: "Valid service ID is required" });
     return;
   }
+  // Tiradu waa inay noqotaa tiro sax ah oo ka weyn eber.
   if (typeof quantity !== "number" || !Number.isFinite(quantity) || quantity <= 0) {
     res.status(400).json({ message: "Quantity must be a positive number" });
     return;
   }
+  // Hubi in waqtiga pickup-ka la bixiyay.
   if (typeof scheduledAt !== "string" || !scheduledAt.trim()) {
     res.status(400).json({ message: "Pickup time is required" });
     return;
   }
+  // U beddel waqtiga qoraalka ah taariikh JavaScript fahmi karto.
   const pickupDate = new Date(scheduledAt);
+  // Diid taariikh khaldan ama waqti hore u dhacay.
   if (Number.isNaN(pickupDate.getTime()) || pickupDate <= new Date()) {
     res.status(400).json({ message: "Pickup time must be a future date and time" });
     return;
   }
+  // Qoraalka dheeraadka ahi ha noqdo qoraal, dhererkiisuna yuusan dhaafin 1000 xaraf.
   if (notes !== undefined && (typeof notes !== "string" || notes.length > 1000)) {
     res.status(400).json({ message: "Notes must be text up to 1000 characters" });
     return;
   }
 
   try {
+    // Isla mar ahaantaana soo qaado macmiilka iyo adeegga firfircoon.
     const [user, service] = await Promise.all([
       UserModel.findById(userId).select("username email phone address isActive"),
       ServiceModel.findOne({ _id: serviceId, status: "active" }),
     ]);
+    // Hubi in account-ka macmiilku jiro oo shaqaynayo.
     if (!user || !user.isActive) {
       res.status(401).json({ message: "Active customer account required" });
       return;
     }
+    // Jooji haddii adeegga aan la helin ama aanu firfircoonayn.
     if (!service) {
       res.status(404).json({ message: "Active service not found" });
       return;
     }
 
+    // Hubi in laundry-ga adeeggan bixiya uu weli firfircoon yahay.
     const laundry = await LaundryModel.findOne({ _id: service.laundryId, status: "active" }).select("ownerId");
     if (!laundry) {
       res.status(404).json({ message: "Laundry is not available" });
       return;
     }
 
+    // Adeegso telefoonka codsiga ku jira, haddii kale kan profile-ka macmiilka.
     const customerPhone = typeof phone === "string" ? phone.trim() : user.phone?.trim();
+    // Adeegso cinwaanka codsiga ku jira, haddii kale kan profile-ka macmiilka.
     const deliveryAddress = typeof address === "string" ? address.trim() : user.address?.trim();
+    // Dalabku ma socon karo haddii telefoon ama cinwaan maqan yahay.
     if (!customerPhone || !deliveryAddress) {
       res.status(400).json({ message: "Phone number and delivery address are required" });
       return;
     }
 
+    // Adeeg qiime go'an leh hal unug oo keliya ayaa la dalban karaa.
     if (service.priceType === "fixed" && quantity !== 1) {
       res.status(400).json({ message: "Fixed-price services require quantity 1" });
       return;
     }
 
+    // Samee dalabka adigoo kaydinaya xogta macmiilka iyo adeegga waqtiga dalabka.
     const order = await OrderModel.create({
       customerId: user._id,
       customerName: user.username,
@@ -94,12 +117,15 @@ export const createOrder = async (req: Request, res: Response): Promise<void> =>
       price: service.price,
       priceType: service.priceType,
       quantity,
+      // Isku dhufo qiimaha iyo tirada, kuna koob laba meelood jajab ah.
       totalPrice: Number((service.price * quantity).toFixed(2)),
       scheduledAt: pickupDate,
       ...(typeof notes === "string" && notes.trim() ? { notes: notes.trim() } : {}),
+      // Dalab kasta oo cusub wuxuu ku bilaabmaa xaaladda sugitaanka.
       status: "pending",
     });
 
+    // Isku day inaad owner-ka ogeysiiso in dalab cusub yimid.
     try {
       const owner = await OwnerModel.findOne({
         _id: laundry.ownerId,
@@ -117,7 +143,7 @@ export const createOrder = async (req: Request, res: Response): Promise<void> =>
         });
       }
     } catch (notificationError) {
-      // Keep a successfully created order successful if notification storage is temporarily unavailable.
+      // Haddii ogeysiintu fashilanto, dalabkii horay loo sameeyay sidiisii ha u guulaysto.
       console.error("Order created, but owner notification could not be saved:", notificationError);
     }
 
@@ -128,7 +154,7 @@ export const createOrder = async (req: Request, res: Response): Promise<void> =>
   }
 };
 
-// A customer can only see their own order history.
+// Macmiilku wuxuu arki karaa taariikhda dalabyadiisa oo keliya.
 export const getMyOrders = async (req: Request, res: Response): Promise<void> => {
   if (!req.userId) {
     res.status(401).json({ message: "Authentication required" });
@@ -136,6 +162,7 @@ export const getMyOrders = async (req: Request, res: Response): Promise<void> =>
   }
 
   try {
+    // Soo qaado dalabyada user-kan, kuwa cusubna marka hore muuji.
     const orders = await OrderModel.find({ customerId: req.userId }).sort({ createdAt: -1 });
     res.status(200).json({ orders });
   } catch (error) {
@@ -144,7 +171,7 @@ export const getMyOrders = async (req: Request, res: Response): Promise<void> =>
   }
 };
 
-// Customer-ku wuxuu baajin karaa ama beddeli karaa pickup-ka order sugaya oo isaga leh.
+// Macmiilku wuxuu baajin karaa ama dib u jadwalayn karaa dalab sugaya oo isaga leh.
 export const updateMyOrder = async (req: Request, res: Response): Promise<void> => {
   if (!req.userId) {
     res.status(401).json({ message: "Authentication required" });
@@ -155,6 +182,7 @@ export const updateMyOrder = async (req: Request, res: Response): Promise<void> 
     res.status(400).json({ message: "Invalid order ID" });
     return;
   }
+  // Akhri ficilka la codsaday iyo waqtiga pickup-ka cusub.
   const { action, scheduledAt } = req.body;
   if (action !== "cancel" && action !== "reschedule") {
     res.status(400).json({ message: "Action must be cancel or reschedule" });
@@ -174,20 +202,25 @@ export const updateMyOrder = async (req: Request, res: Response): Promise<void> 
   }
 
   try {
+    // Dalabka ku raadi aqoonsigiisa iyo macmiilkiisa si aanu qof kale u taaban.
     const order = await OrderModel.findOne({ _id: orderId, customerId: req.userId });
     if (!order) {
       res.status(404).json({ message: "Order not found" });
       return;
     }
+    // Macmiilku wuxuu wax ka beddeli karaa dalab sugaya oo keliya.
     if (order.status !== "pending") {
       res.status(409).json({ message: "Only pending orders can be cancelled or rescheduled" });
       return;
     }
 
+    // Haddii la baajinayo, xaaladda u beddel cancelled; haddii kale pickup-ka cusboonaysii.
     if (action === "cancel") order.status = "cancelled";
     else order.scheduledAt = pickupDate!;
+    // Kaydi baajinta ama waqtiga cusub ee pickup-ka.
     await order.save();
 
+    // Owner-ka ogeysii isbeddelka uu macmiilku ku sameeyay dalabka.
     try {
       const laundry = await LaundryModel.findById(order.laundryId).select("ownerId");
       const owner = laundry ? await OwnerModel.findOne({ _id: laundry.ownerId, status: "active" }).select("userId") : null;
@@ -212,7 +245,7 @@ export const updateMyOrder = async (req: Request, res: Response): Promise<void> 
   }
 };
 
-// An owner can only see orders for their own active laundry.
+// Owner-ku wuxuu arki karaa dalabyada laundry-giisa firfircoon oo keliya.
 export const getLaundryOrders = async (req: Request, res: Response): Promise<void> => {
   if (!req.userId) {
     res.status(401).json({ message: "Authentication required" });
@@ -226,6 +259,7 @@ export const getLaundryOrders = async (req: Request, res: Response): Promise<voi
       return;
     }
 
+    // Soo qaado dalabyada laundry-ga, kuwa cusubna kor dhig.
     const orders = await OrderModel.find({ laundryId: laundry._id }).sort({ createdAt: -1 });
     res.status(200).json({ orders });
   } catch (error) {
@@ -234,7 +268,7 @@ export const getLaundryOrders = async (req: Request, res: Response): Promise<voi
   }
 };
 
-// Only the laundry owner can move an order through its processing states.
+// Owner-ka laundry-ga oo keliya ayaa beddeli kara xaaladda habaynta dalabka.
 export const updateOrderStatus = async (req: Request, res: Response): Promise<void> => {
   if (!req.userId) {
     res.status(401).json({ message: "Authentication required" });
@@ -246,6 +280,7 @@ export const updateOrderStatus = async (req: Request, res: Response): Promise<vo
     return;
   }
 
+  // Akhri xaaladda cusub ee owner-ku codsaday.
   const { status } = req.body;
   const ownerStatuses: OrderStatus[] = ["accepted", "in_progress", "ready", "completed", "cancelled"];
   if (typeof status !== "string" || !ownerStatuses.includes(status as OrderStatus)) {
@@ -266,6 +301,7 @@ export const updateOrderStatus = async (req: Request, res: Response): Promise<vo
       return;
     }
 
+    // Qeex xaaladaha uu dalabku uga gudbi karo xaalad kasta.
     const allowedTransitions: Record<OrderStatus, OrderStatus[]> = {
       pending: ["accepted", "cancelled"],
       accepted: ["in_progress", "cancelled"],
@@ -274,16 +310,20 @@ export const updateOrderStatus = async (req: Request, res: Response): Promise<vo
       completed: [],
       cancelled: [],
     };
+    // Diid booditaan xaaladeed aan ku jirin socodka la oggol yahay.
     if (!allowedTransitions[order.status].includes(status as OrderStatus)) {
       res.status(409).json({ message: `Order cannot move from ${order.status} to ${status}` });
       return;
     }
 
+    // U deji dalabka xaaladda cusub.
     order.status = status as OrderStatus;
+    // Kaydi xaaladda cusub database-ka.
     await order.save();
 
-    // Ogeysii customer-ka marka order-kiisa status-ku is beddelo.
+    // Ogeysii macmiilka marka xaaladda dalabkiisu is beddesho.
     try {
+      // U diyaari magacyada xaaladaha af-Soomaali si ogeysiisku u fahmi karo.
       const statusLabels: Record<OrderStatus, string> = {
         pending: "Sugaya",
         accepted: "La aqbalay",
@@ -292,6 +332,7 @@ export const updateOrderStatus = async (req: Request, res: Response): Promise<vo
         completed: "Waa la dhammeeyay",
         cancelled: "Waa la joojiyay",
       };
+      // U dir macmiilka ogeysiis sheegaya xaaladda cusub ee dalabkiisa.
       await NotificationModel.create({
         customerUserId: order.customerId,
         laundryId: laundry._id,
@@ -301,7 +342,7 @@ export const updateOrderStatus = async (req: Request, res: Response): Promise<vo
         message: `${order.serviceName}: ${statusLabels[order.status]}.`,
       });
     } catch (notificationError) {
-      // Haddii notification-ku fashilmo, status update-ka guulaystay waa la hayaa.
+      // Haddii ogeysiintu fashilanto, isbeddelka xaaladda ee la kaydiyay sidiisii ayuu ahaanayaa.
       console.error("Order status updated, but customer notification could not be saved:", notificationError);
     }
 
@@ -312,13 +353,14 @@ export const updateOrderStatus = async (req: Request, res: Response): Promise<vo
   }
 };
 
-// Owner-ku wuxuu order u xilsaaran karaa employee firfircoon oo isaga u shaqeeya.
+// Owner-ku wuxuu dalab u xilsaaran karaa shaqaale firfircoon oo isaga u shaqeeya.
 export const assignOrderEmployee = async (req: Request, res: Response): Promise<void> => {
   if (!req.userId) {
     res.status(401).json({ message: "Authentication required" });
     return;
   }
 
+  // Ka qaado aqoonsiga dalabka URL-ka iyo aqoonsiga shaqaalaha codsiga.
   const orderId = req.params.orderId;
   const employeeId = req.body?.employeeId;
   if (!isValidId(orderId) || !isValidId(employeeId)) {
@@ -333,6 +375,7 @@ export const assignOrderEmployee = async (req: Request, res: Response): Promise<
       return;
     }
 
+    // Hubi dalabka laundry-ga iyo shaqaalaha owner-ka isku mar.
     const [order, employee] = await Promise.all([
       OrderModel.findOne({ _id: orderId, laundryId: laundry._id }),
       EmployeeModel.findOne({ _id: employeeId, ownerId: laundry.ownerId, status: "active" }),
@@ -350,8 +393,10 @@ export const assignOrderEmployee = async (req: Request, res: Response): Promise<
       return;
     }
 
+    // Ku xidh aqoonsiga iyo magaca shaqaalaha dalabka.
     order.assignedEmployeeId = employee._id;
     order.assignedEmployeeName = employee.fullName;
+    // Kaydi shaqaalaha loo xilsaaray dalabka.
     await order.save();
     res.status(200).json({ message: "Employee assigned to order", order });
   } catch (error) {
