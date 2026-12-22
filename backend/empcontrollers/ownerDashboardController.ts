@@ -1,5 +1,6 @@
 
 import type { Request, Response } from "express";
+import mongoose from "mongoose";
 import ownerModel from "../ownerModal/owner.ts";
 import laundryModel from "../laundryModal/laundry.modal.ts";
 import EmployeeModel from "../empolyee.modal/emp.modal.ts";
@@ -91,6 +92,41 @@ export const getMyLaundry = async (
     return res.status(500).json({
       message: "Server error",
     });
+  }
+};
+
+// Allow an active owner to update the basic details of their own laundry only.
+export const updateMyLaundry = async (req: Request, res: Response) => {
+  try {
+    if (!req.userId) {
+      return res.status(401).json({ message: "Authentication required" });
+    }
+
+    const owner = await ownerModel.findOne({ userId: req.userId, status: "active" });
+    if (!owner) {
+      return res.status(404).json({ message: "Active owner profile not found" });
+    }
+
+    const laundry = await laundryModel.findOne({ ownerId: owner._id });
+    if (!laundry) {
+      return res.status(404).json({ message: "Laundry not found" });
+    }
+
+    const allowedFields = ["laundryName", "phone", "email", "address", "description", "avatar"] as const;
+    for (const field of allowedFields) {
+      if (req.body[field] !== undefined) {
+        laundry.set(field, req.body[field]);
+      }
+    }
+
+    await laundry.save();
+    return res.status(200).json({ message: "Laundry updated successfully", laundry });
+  } catch (error) {
+    if (error instanceof mongoose.Error.ValidationError) {
+      return res.status(400).json({ message: error.message });
+    }
+    console.error("Update my laundry error:", error);
+    return res.status(500).json({ message: "Server error" });
   }
 };
 

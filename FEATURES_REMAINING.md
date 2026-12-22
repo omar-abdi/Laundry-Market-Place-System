@@ -19,7 +19,7 @@ Nidaamku waa MVP shaqaynaya oo leh user, owner, service iyo order flows. Checkli
 
 ## Owner
 
-**Jira:** profile/laundry management; adeegyo samayn, beddelid iyo tirtirid; shaqaale ku darid/aragid/tirtirid; order queue, customer contact details iyo status updates; backend dashboard-summary counts.
+**Jira:** profile/laundry management; owner-ku wuxuu cusboonaysiin karaa xogta laundry-giisa (magac, telefoon, email, cinwaan, sawir iyo sharaxaad); adeegyo samayn, beddelid iyo tirtirid; shaqaale ku darid/aragid/tirtirid; order queue, customer contact details iyo status updates; backend dashboard-summary counts.
 
 **Dhiman — 5 feature:**
 

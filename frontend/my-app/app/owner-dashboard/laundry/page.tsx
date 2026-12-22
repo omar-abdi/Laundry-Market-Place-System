@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import axios from "axios";
 import {
   Shirt,
@@ -30,6 +30,9 @@ export default function MyLaundry() {
   const [laundry, setLaundry] = useState<LaundryType | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState("");
 
   useEffect(() => {
     const getMyLaundry = async () => {
@@ -57,6 +60,31 @@ export default function MyLaundry() {
 
     getMyLaundry();
   }, []);
+
+  const saveLaundry = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!laundry) return;
+    setSaving(true);
+    setError("");
+    setNotice("");
+    const formData = new FormData(event.currentTarget);
+    try {
+      const response = await axios.patch(
+        "http://localhost:8000/api/owner-dashboard/laundry",
+        Object.fromEntries(formData.entries()),
+        { withCredentials: true }
+      );
+      setLaundry(response.data.laundry);
+      setEditing(false);
+      setNotice("Laundry information updated successfully.");
+    } catch (error) {
+      setError(axios.isAxiosError(error)
+        ? error.response?.data?.message || "Failed to update laundry"
+        : "Something went wrong");
+    } finally {
+      setSaving(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -102,6 +130,35 @@ export default function MyLaundry() {
         </p>
       </div>
 
+      {notice && <p className="rounded-xl bg-green-50 p-3 text-sm font-medium text-green-700">{notice}</p>}
+      {error && <p className="rounded-xl bg-red-50 p-3 text-sm font-medium text-red-700">{error}</p>}
+
+      {editing && (
+        <form onSubmit={saveLaundry} className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-6 sm:grid-cols-2">
+          {([
+            ["laundryName", "Laundry name"], ["phone", "Phone"], ["email", "Email"],
+            ["address", "Address"], ["avatar", "Image URL"],
+          ] as const).map(([name, label]) => (
+            <label key={name} className="grid gap-1.5 text-sm font-semibold text-slate-700">
+              {label}
+              <input name={name} defaultValue={laundry[name] || ""} required={name !== "avatar"}
+                className="rounded-xl border border-slate-300 px-3 py-2.5 outline-none focus:border-sky-700" />
+            </label>
+          ))}
+          <label className="grid gap-1.5 text-sm font-semibold text-slate-700 sm:col-span-2">
+            Description
+            <textarea name="description" defaultValue={laundry.description || ""} rows={3}
+              className="rounded-xl border border-slate-300 px-3 py-2.5 outline-none focus:border-sky-700" />
+          </label>
+          <div className="flex gap-3 sm:col-span-2">
+            <button disabled={saving} className="rounded-xl bg-sky-900 px-5 py-2.5 text-sm font-bold text-white disabled:opacity-60">
+              {saving ? "Saving…" : "Save changes"}
+            </button>
+            <button type="button" onClick={() => setEditing(false)} className="rounded-xl border border-slate-300 px-5 py-2.5 text-sm font-bold text-slate-700">Cancel</button>
+          </div>
+        </form>
+      )}
+
       <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm shadow-slate-200/60">
         <div className="relative overflow-hidden bg-sky-900 px-6 pb-16 pt-8 sm:px-9 sm:pt-10">
           <div className="absolute -right-12 -top-24 h-64 w-64 rounded-full border border-white/10" />
@@ -136,6 +193,7 @@ export default function MyLaundry() {
               <CheckCircle2 size={15} />
               {laundry.status}
             </span>
+            {!editing && <button onClick={() => setEditing(true)} className="mb-2 rounded-xl bg-white px-4 py-2 text-sm font-bold text-sky-900 shadow-sm ring-1 ring-slate-200">Edit laundry</button>}
           </div>
 
           <div className="mt-5 sm:px-3">
