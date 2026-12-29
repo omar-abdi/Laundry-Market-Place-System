@@ -163,14 +163,6 @@ function LaundryDetailsContent() {
     );
   }
 
-  export default function LaundryDetailsPage() {
-    return (
-      <Suspense fallback={<div className="flex min-h-[60vh] items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-sky-900" /></div>}>
-        <LaundryDetailsContent />
-      </Suspense>
-    );
-  }
-
   // Error
   if (error || !laundry) {
     return (
@@ -461,5 +453,13 @@ function LaundryDetailsContent() {
         </section>
       </div>
     </main>
+  );
+}
+
+export default function LaundryDetailsPage() {
+  return (
+    <Suspense fallback={<div className="flex min-h-[60vh] items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-sky-900" /></div>}>
+      <LaundryDetailsContent />
+    </Suspense>
   );
 }
