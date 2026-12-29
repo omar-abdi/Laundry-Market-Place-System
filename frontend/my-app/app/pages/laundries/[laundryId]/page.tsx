@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import axios from "axios";
@@ -50,7 +50,7 @@ const priceLabels = {
   fixed: "Fixed Price",
 };
 
-export default function LaundryDetailsPage() {
+function LaundryDetailsContent() {
   const { laundryId } = useParams<{ laundryId: string }>();
 
   const user = useUserStore((state) => state.user);
@@ -160,6 +160,14 @@ export default function LaundryDetailsPage() {
       <div className="flex min-h-[60vh] items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-sky-900" />
       </div>
+    );
+  }
+
+  export default function LaundryDetailsPage() {
+    return (
+      <Suspense fallback={<div className="flex min-h-[60vh] items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-sky-900" /></div>}>
+        <LaundryDetailsContent />
+      </Suspense>
     );
   }
 
