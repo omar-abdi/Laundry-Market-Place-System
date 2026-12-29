@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import axios from "axios";
@@ -17,7 +17,7 @@ type Employee = {
   createdAt: string;
 };
 
-export default function EmployeeDetailsPage() {
+function EmployeeDetailsContent() {
   const { id } = useParams<{ id: string }>();
   const [employee, setEmployee] = useState<Employee | null>(null);
   const [loading, setLoading] = useState(true);
@@ -89,5 +89,13 @@ export default function EmployeeDetailsPage() {
         </article>
       )}
     </div>
+  );
+}
+
+export default function EmployeeDetailsPage() {
+  return (
+    <Suspense fallback={<div className="flex min-h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-sky-900" /></div>}>
+      <EmployeeDetailsContent />
+    </Suspense>
   );
 }

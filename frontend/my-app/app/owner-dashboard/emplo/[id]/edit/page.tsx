@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { Suspense, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import axios from "axios";
@@ -18,7 +18,7 @@ type EmployeeForm = {
 const emptyForm: EmployeeForm = { fullName: "", phone: "", email: "", position: "", salary: "", status: "active" };
 const inputClass = "mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-sky-900 outline-none transition placeholder:text-slate-400 focus:border-sky-500 focus:ring-4 focus:ring-sky-900/10";
 
-export default function EditEmployeePage() {
+function EditEmployeeForm() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const [form, setForm] = useState<EmployeeForm>(emptyForm);
@@ -98,5 +98,13 @@ export default function EditEmployeePage() {
         </section>
       )}
     </div>
+  );
+}
+
+export default function EditEmployeePage() {
+  return (
+    <Suspense fallback={<div className="flex min-h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-sky-900" /></div>}>
+      <EditEmployeeForm />
+    </Suspense>
   );
 }
