@@ -83,9 +83,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <footer className="border-t border-slate-100 px-4 py-6 text-center text-xs text-slate-500 sm:px-6">
-        Sawirrada dhaqidda iyo feeraynta: <a href="https://unsplash.com/photos/man-working-in-a-laundry-facility-o2MGTDXxzww" target="_blank" rel="noreferrer" className="font-semibold text-sky-800 hover:underline">Zoshua Colah</a> iyo <a href="https://unsplash.com/photos/man-ironing-clothes-in-a-laundry-service-CuyYYKpncj4" target="_blank" rel="noreferrer" className="font-semibold text-sky-800 hover:underline">Zoshua Colah</a> / Unsplash.
-      </footer>
+      
     </main>
   );
 }

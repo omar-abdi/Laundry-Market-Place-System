@@ -205,7 +205,7 @@ export default function MyOrdersPage() {
     if (action === "cancel" && !window.confirm("Ma hubtaa inaad baajinayso dalabkan?")) return;
     setActionBusyId(order._id); setActionError("");
     try {
-      const response = await axios.patch<{ order: CustomerOrder }>(`http://localhost:8000/api/orders/${order._id}/customer`, { action, ...(scheduledAt ? { scheduledAt: new Date(scheduledAt).toISOString() } : {}) }, { withCredentials: true });
+      const response = await axios.patch<{ order: CustomerOrder }>(`/api/orders/${order._id}/customer`, { action, ...(scheduledAt ? { scheduledAt: new Date(scheduledAt).toISOString() } : {}) }, { withCredentials: true });
       setOrders((current) => current.map((item) => item._id === order._id ? response.data.order : item));
       setRescheduleOrder(null); setNewPickup("");
     } catch (requestError: unknown) {
@@ -219,7 +219,7 @@ export default function MyOrdersPage() {
     async function loadOrders() {
       try {
         const response = await axios.get<{ orders: CustomerOrder[] }>(
-          "http://localhost:8000/api/orders/my",
+          "/api/orders/my",
           { withCredentials: true }
         );
 
@@ -230,7 +230,7 @@ export default function MyOrdersPage() {
         // Ogeysiisyadu waa qayb dheeraad ah; haddii ay fashilmaan, orders-ka weli waa la muujiyaa.
         try {
           const notificationResponse = await axios.get<{ notifications: OrderNotification[] }>(
-            "http://localhost:8000/api/orders/my/notifications",
+            "/api/orders/my/notifications",
             { withCredentials: true }
           );
           if (isCurrent) setNotifications(notificationResponse.data.notifications || []);

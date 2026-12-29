@@ -50,7 +50,7 @@ export default function Navbar() {
       setIsOwner(false);
       return () => { active = false; };
     }
-    axios.get<{ isOwner: boolean }>("http://localhost:8000/api/owner-dashboard/role-check", { withCredentials: true })
+    axios.get<{ isOwner: boolean }>("/api/owner-dashboard/role-check", { withCredentials: true })
       .then((response) => { if (active) setIsOwner(response.data.isOwner); })
       .catch(() => { if (active) setIsOwner(false); });
     return () => { active = false; };

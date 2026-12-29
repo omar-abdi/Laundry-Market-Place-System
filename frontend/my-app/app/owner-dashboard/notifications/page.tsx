@@ -30,7 +30,7 @@ export default function OwnerNotificationsPage() {
     setError("");
     try {
       const response = await axios.get<NotificationsResponse>(
-        "http://localhost:8000/api/owner-dashboard/notifications",
+        "/api/owner-dashboard/notifications",
         { withCredentials: true }
       );
       setNotifications(response.data.notifications || []);
@@ -54,7 +54,7 @@ export default function OwnerNotificationsPage() {
     setUpdatingId(notificationId);
     try {
       await axios.patch(
-        `http://localhost:8000/api/owner-dashboard/notifications/${notificationId}/read`,
+        `/api/owner-dashboard/notifications/${notificationId}/read`,
         {},
         { withCredentials: true }
       );
@@ -83,7 +83,7 @@ export default function OwnerNotificationsPage() {
           </button>
         </div>
       </header>
-hhaa 
+
       {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
 
       {loading ? (

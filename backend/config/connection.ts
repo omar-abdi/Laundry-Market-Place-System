@@ -1,14 +1,14 @@
 import mongoose from "mongoose";
 
 const connectDB = async () => {
-  try {
-    const conn = await mongoose.connect(process.env.MONGODB_RUL as string);     
+  const mongoUri = process.env.MONGODB_URI || process.env.MONGODB_RUL;
 
-    console.log(`MongoDB connected sucessfully `);
-    } catch (err :any) {   
-    console.error(`Error: ${(err as Error).message}`);
-    }
+  if (!mongoUri) {
+    throw new Error("MONGODB_URI or MONGODB_RUL is not configured");
+  }
 
+  await mongoose.connect(mongoUri);
+  console.log("MongoDB connected successfully");
 }
 
 export default connectDB;

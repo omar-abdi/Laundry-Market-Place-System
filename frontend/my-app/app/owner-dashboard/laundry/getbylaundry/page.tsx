@@ -25,7 +25,7 @@ export default function GetLaundryPage() {
 
   useEffect(() => {
     axios
-      .get("http://localhost:8000/api/owner-dashboard/laundry", { withCredentials: true })
+      .get("/api/owner-dashboard/laundry", { withCredentials: true })
       .then((response) => setLaundry(response.data.laundry || response.data))
       .catch((requestError) => setError(
         axios.isAxiosError(requestError)

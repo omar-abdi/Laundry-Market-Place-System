@@ -21,7 +21,7 @@ export default function ContactPage() {
     setError("");
     setSent(false);
     try {
-      await axios.post("http://localhost:8000/api/contact", {
+      await axios.post("/api/contact", {
         name: form.name.trim(),
         email: form.email.trim(),
         subject: form.subject.trim(),

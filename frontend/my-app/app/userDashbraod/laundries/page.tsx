@@ -19,7 +19,7 @@ export default function AdminLaundriesPage() {
 
   async function loadLaundries() {
     try {
-      const response = await axios.get("http://localhost:8000/api/laundries/all", { withCredentials: true });
+      const response = await axios.get("/api/laundries/all", { withCredentials: true });
       setLaundries(response.data.laundries || []);
     } catch (requestError: unknown) {
       setError(axios.isAxiosError(requestError) ? requestError.response?.data?.message || "Laundries lama la soo qaadi karin." : "Laundries lama la soo qaadi karin.");
@@ -28,7 +28,7 @@ export default function AdminLaundriesPage() {
 
   useEffect(() => {
     let active = true;
-    axios.get("http://localhost:8000/api/laundries/all", { withCredentials: true })
+    axios.get("/api/laundries/all", { withCredentials: true })
       .then((response) => { if (active) setLaundries(response.data.laundries || []); })
       .catch((requestError: unknown) => { if (active) setError(axios.isAxiosError(requestError) ? requestError.response?.data?.message || "Laundries lama la soo qaadi karin." : "Laundries lama la soo qaadi karin."); })
       .finally(() => { if (active) setLoading(false); });
@@ -53,7 +53,7 @@ export default function AdminLaundriesPage() {
     setSaving(true);
     setError("");
     try {
-      const response = await axios.put(`http://localhost:8000/api/laundries/${editing._id}`, form, { withCredentials: true });
+      const response = await axios.put(`/api/laundries/${editing._id}`, form, { withCredentials: true });
       setLaundries((current) => current.map((item) => item._id === editing._id ? response.data.laundry : item));
       setEditing(null);
       setForm(null);

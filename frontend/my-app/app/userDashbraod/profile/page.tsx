@@ -111,7 +111,7 @@ export default function ProfilePage() {
     const fetchProfile = async () => {
       try {
         const response = await axios.get<{ user: UserProfile }>(
-          "http://localhost:8000/api/auth/me",
+          "/api/auth/me",
           { withCredentials: true }
         );
 

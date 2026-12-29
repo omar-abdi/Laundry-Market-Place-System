@@ -36,8 +36,8 @@ export default function ServicesPage() {
 
   useEffect(() => {
     Promise.all([
-      axios.get("http://localhost:8000/api/services"),
-      axios.get("http://localhost:8000/api/laundries/all"),
+      axios.get("/api/services"),
+      axios.get("/api/laundries/all"),
     ])
       .then(([serviceResponse, laundryResponse]) => {
         setServices(serviceResponse.data.services || []);

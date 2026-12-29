@@ -15,7 +15,7 @@ export default function AdminOwnersPage() {
 
   async function loadOwners() {
     try {
-      const response = await axios.get("http://localhost:8000/api/owners/all", { withCredentials: true });
+      const response = await axios.get("/api/owners/all", { withCredentials: true });
       setOwners(response.data.owners || []);
     } catch (requestError: unknown) {
       setError(axios.isAxiosError(requestError) ? requestError.response?.data?.message || "Owners lama la soo qaadi karin." : "Owners lama la soo qaadi karin.");
@@ -24,7 +24,7 @@ export default function AdminOwnersPage() {
 
   useEffect(() => {
     let active = true;
-    axios.get("http://localhost:8000/api/owners/all", { withCredentials: true })
+    axios.get("/api/owners/all", { withCredentials: true })
       .then((response) => { if (active) setOwners(response.data.owners || []); })
       .catch((requestError: unknown) => { if (active) setError(axios.isAxiosError(requestError) ? requestError.response?.data?.message || "Owners lama la soo qaadi karin." : "Owners lama la soo qaadi karin."); })
       .finally(() => { if (active) setLoading(false); });
@@ -42,7 +42,7 @@ export default function AdminOwnersPage() {
     setError("");
     try {
       const status = owner.status === "active" ? "inactive" : "active";
-      const response = await axios.put(`http://localhost:8000/api/owners/${owner._id}`, { status }, { withCredentials: true });
+      const response = await axios.put(`/api/owners/${owner._id}`, { status }, { withCredentials: true });
       setOwners((current) => current.map((item) => item._id === owner._id ? response.data.owner : item));
     } catch (requestError: unknown) {
       setError(axios.isAxiosError(requestError) ? requestError.response?.data?.message || "Status-ka owner-ka lama beddeli karin." : "Status-ka owner-ka lama beddeli karin.");

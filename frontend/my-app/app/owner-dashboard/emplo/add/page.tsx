@@ -23,7 +23,7 @@ export default function AddEmployeePage() {
 
     try {
       await axios.post(
-        "http://localhost:8000/api/employees",
+        "/api/employees",
         { fullName, phone, email, position, salary: Number(salary) },
         { withCredentials: true }
       );

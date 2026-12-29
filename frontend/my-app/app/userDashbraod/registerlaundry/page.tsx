@@ -26,8 +26,8 @@ export default function RegisterLaundryPage() {
   useEffect(() => {
     const requestedOwnerId = new URLSearchParams(window.location.search).get("ownerId") || "";
     Promise.all([
-      axios.get("http://localhost:8000/api/owners/all", { withCredentials: true }),
-      axios.get("http://localhost:8000/api/laundries/all", { withCredentials: true }),
+      axios.get("/api/owners/all", { withCredentials: true }),
+      axios.get("/api/laundries/all", { withCredentials: true }),
     ]).then(([ownersResponse, laundriesResponse]) => {
       const loadedOwners = ownersResponse.data.owners || [];
       setOwners(loadedOwners);
@@ -150,7 +150,7 @@ async function handleLogoUpload(event: ChangeEvent<HTMLInputElement>) {
     setError("");
     setSaving(true);
     try {
-      await axios.post("http://localhost:8000/api/laundries/register", {
+      await axios.post("/api/laundries/register", {
         ...form,
         status: "active",
       }, { withCredentials: true });

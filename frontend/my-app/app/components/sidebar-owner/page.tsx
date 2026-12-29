@@ -41,7 +41,7 @@ function Page() {
     const loadUnreadCount = async () => {
       try {
         const response = await axios.get<{ unreadCount: number }>(
-          "http://localhost:8000/api/owner-dashboard/notifications",
+          "/api/owner-dashboard/notifications",
           { withCredentials: true }
         );
         if (active) setUnreadCount(response.data.unreadCount || 0);

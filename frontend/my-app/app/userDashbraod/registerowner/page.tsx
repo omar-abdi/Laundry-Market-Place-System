@@ -22,8 +22,8 @@ export default function RegisterOwnerPage() {
 
   useEffect(() => {
     Promise.all([
-      axios.get("http://localhost:8000/api/users/all", { withCredentials: true }),
-      axios.get("http://localhost:8000/api/owners/all", { withCredentials: true }),
+      axios.get("/api/users/all", { withCredentials: true }),
+      axios.get("/api/owners/all", { withCredentials: true }),
     ]).then(([usersResponse, ownersResponse]) => {
       setUsers(usersResponse.data.users || []);
       setOwners((ownersResponse.data.owners || []).map((owner: { userId: string | { _id: string } }) => ({
@@ -56,7 +56,7 @@ export default function RegisterOwnerPage() {
     setError("");
     setSaving(true);
     try {
-      const response = await axios.post("http://localhost:8000/api/owners/register", {
+      const response = await axios.post("/api/owners/register", {
         ...form,
         // Code-ka form-ka lagu qoray ayaa backend-ka loo diraa si owner-1/owner-2 loo adeegsan karo.
         ownerCode: form.ownerCode.trim(),

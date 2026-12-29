@@ -31,7 +31,7 @@ export default function CartPage() {
       return;
     }
     let active = true;
-    axios.get<{ isOwner: boolean }>("http://localhost:8000/api/owner-dashboard/role-check", {
+    axios.get<{ isOwner: boolean }>("/api/owner-dashboard/role-check", {
       withCredentials: true,
     }).then((response) => {
       if (!active) return;
@@ -62,7 +62,7 @@ export default function CartPage() {
     try {
       // Adeeg kasta waxaa loo diraa endpoint-ka order-ka ee backend-ka.
       for (const item of items) {
-        await axios.post("http://localhost:8000/api/orders", {
+        await axios.post("/api/orders", {
           serviceId: item.serviceId,
           quantity: item.quantity,
           scheduledAt: pickupTime.toISOString(),

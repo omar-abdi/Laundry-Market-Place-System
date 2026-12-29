@@ -24,7 +24,7 @@ export default function LaundriesPage() {
 
   useEffect(() => {
     axios
-      .get("http://localhost:8000/api/laundries/all")
+      .get("/api/laundries/all")
       .then((response) => setLaundries(response.data.laundries || []))
       .catch(() => setError("Could not load laundry listings. Please try again later."))
       .finally(() => setLoading(false));

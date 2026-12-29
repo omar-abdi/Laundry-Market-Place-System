@@ -27,7 +27,7 @@ export default function EmployeeDetailsPage() {
     if (!id) return;
 
     axios
-      .get(`http://localhost:8000/api/employees/${id}`, { withCredentials: true })
+      .get(`/api/employees/${id}`, { withCredentials: true })
       .then((response) => setEmployee(response.data.employee))
       .catch((requestError: unknown) => {
         setError(

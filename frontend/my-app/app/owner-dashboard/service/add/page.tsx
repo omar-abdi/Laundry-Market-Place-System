@@ -74,7 +74,7 @@ export default function AddServicePage() {
 
     try {
       await axios.post(
-        "http://localhost:8000/api/services",
+        "/api/services",
         {
           ...formData,
           price: numericPrice,

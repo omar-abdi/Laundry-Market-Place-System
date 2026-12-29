@@ -41,7 +41,7 @@ type UserStore = {
   logout: () => Promise<void>;
 };
 
-const API = "http://localhost:8000/api";
+const API = "/api";
 
 // localStorage browser-ka oo keliya ayuu ka jiraa; server render-ka waa in laga ilaaliyo.
 function saveUserLocally(user: User) {

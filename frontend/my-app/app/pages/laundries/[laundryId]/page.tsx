@@ -86,7 +86,7 @@ export default function LaundryDetailsPage() {
 
     axios
       .get<{ isOwner: boolean }>(
-        "http://localhost:8000/api/owner-dashboard/role-check",
+        "/api/owner-dashboard/role-check",
         { withCredentials: true }
       )
       .then((response) => {
@@ -121,10 +121,10 @@ export default function LaundryDetailsPage() {
 
     Promise.all([
       axios.get(
-        `http://localhost:8000/api/laundries/${laundryId}`
+        `/api/laundries/${laundryId}`
       ),
       axios.get(
-        `http://localhost:8000/api/services?laundryId=${laundryId}`
+        `/api/services?laundryId=${laundryId}`
       ),
     ])
       .then(([laundryResponse, servicesResponse]) => {

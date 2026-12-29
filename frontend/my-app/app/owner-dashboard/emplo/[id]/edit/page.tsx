@@ -28,7 +28,7 @@ export default function EditEmployeePage() {
 
   useEffect(() => {
     if (!id) return;
-    axios.get(`http://localhost:8000/api/employees/${id}`, { withCredentials: true })
+    axios.get(`/api/employees/${id}`, { withCredentials: true })
       .then((response) => {
         const employee = response.data.employee;
         setForm({
@@ -53,7 +53,7 @@ export default function EditEmployeePage() {
     setError("");
     setSaving(true);
     try {
-      await axios.put(`http://localhost:8000/api/employees/${id}`, {
+      await axios.put(`/api/employees/${id}`, {
         ...form,
         salary: Number(form.salary),
       }, { withCredentials: true });

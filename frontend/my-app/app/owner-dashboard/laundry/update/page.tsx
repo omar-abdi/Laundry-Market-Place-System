@@ -15,7 +15,7 @@ export default function UpdateLaundryPage() {
   const avatarInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    axios.get("http://localhost:8000/api/owner-dashboard/laundry", { withCredentials: true })
+    axios.get("/api/owner-dashboard/laundry", { withCredentials: true })
       .then((response) => setLaundry(response.data.laundry || response.data))
       .catch((requestError) => setError(axios.isAxiosError(requestError) ? requestError.response?.data?.message || "Failed to load laundry" : "Something went wrong"))
       .finally(() => setLoading(false));
@@ -79,7 +79,7 @@ export default function UpdateLaundryPage() {
     try {
       const formValues = Object.fromEntries(new FormData(event.currentTarget).entries());
       const response = await axios.patch(
-        "http://localhost:8000/api/owner-dashboard/laundry",
+        "/api/owner-dashboard/laundry",
         { ...formValues, avatar: laundry.avatar || "" },
         { withCredentials: true }
       );

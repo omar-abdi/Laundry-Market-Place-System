@@ -48,7 +48,7 @@ function normalizeUser(user: ApiUser): User {
 
 export const requestUserById = async (id: string): Promise<User> => {
   const response = await axios.get<{ user: ApiUser }>(
-    `http://localhost:8000/api/users/${id}`,
+    `/api/users/${id}`,
     { withCredentials: true }
   );
 
@@ -65,7 +65,7 @@ export const useUserStore = create<UserManagementStore>((set) => ({
 
     try {
       const response = await axios.get<{ users: ApiUser[] }>(
-        "http://localhost:8000/api/users/all",
+        "/api/users/all",
         { withCredentials: true }
       );
 
@@ -100,7 +100,7 @@ export const useUserStore = create<UserManagementStore>((set) => ({
 
   updateUser: async (id, updates) => {
     const response = await axios.put<{ user: ApiUser }>(
-      `http://localhost:8000/api/users/${id}`,
+      `/api/users/${id}`,
       updates,
       { withCredentials: true }
     );
@@ -110,7 +110,7 @@ export const useUserStore = create<UserManagementStore>((set) => ({
   },
 
   deleteUser: async (id) => {
-    await axios.delete(`http://localhost:8000/api/users/${id}`, { withCredentials: true });
+    await axios.delete(`/api/users/${id}`, { withCredentials: true });
     set((state) => ({ users: state.users.filter((entry) => entry._id !== id) }));
   },
 }));

@@ -32,7 +32,7 @@ export default function UserDashboardPage() {
     if (!hasHydrated || isAdmin) return;
     let active = true;
     axios.get<{ notifications: OrderNotification[] }>(
-      "http://localhost:8000/api/orders/my/notifications",
+      "/api/orders/my/notifications",
       { withCredentials: true }
     ).then((response) => {
       if (active) setNotifications(response.data.notifications || []);

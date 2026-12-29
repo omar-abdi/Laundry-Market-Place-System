@@ -145,7 +145,7 @@ export default function OwnerOrdersPage() {
 
     try {
       const response = await axios.get<{ orders: OwnerOrder[] }>(
-        "http://localhost:8000/api/orders/owner",
+        "/api/orders/owner",
         { withCredentials: true }
       );
 
@@ -168,7 +168,7 @@ export default function OwnerOrdersPage() {
 
   useEffect(() => {
     // Owner-ka wuxuu ka helaa liiska shaqaalaha endpoint-ka uu hore ugu isticmaalo dashboard-ka.
-    axios.get<{ employees: EmployeeOption[] }>("http://localhost:8000/api/employees", { withCredentials: true })
+    axios.get<{ employees: EmployeeOption[] }>("/api/employees", { withCredentials: true })
       .then((response) => setEmployees(response.data.employees.filter((employee) => employee.status === "active")))
       .catch(() => setEmployees([]));
   }, []);
@@ -179,7 +179,7 @@ export default function OwnerOrdersPage() {
     setError("");
     try {
       const response = await axios.patch<{ order: OwnerOrder }>(
-        `http://localhost:8000/api/orders/${orderId}/employee`,
+        `/api/orders/${orderId}/employee`,
         { employeeId },
         { withCredentials: true }
       );
@@ -200,7 +200,7 @@ export default function OwnerOrdersPage() {
 
     try {
       const response = await axios.patch<{ order: OwnerOrder }>(
-        `http://localhost:8000/api/orders/${orderId}/status`,
+        `/api/orders/${orderId}/status`,
         { status },
         { withCredentials: true }
       );

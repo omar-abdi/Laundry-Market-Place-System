@@ -84,7 +84,7 @@ export default function MyServicesPage() {
     if (!Number.isFinite(price) || price < 0) { setError("Fadlan geli qiime sax ah."); return; }
     setSaving(true); setError("");
     try {
-      const response = await axios.put(`http://localhost:8000/api/services/${editing._id}`, { ...form, price }, { withCredentials: true });
+      const response = await axios.put(`/api/services/${editing._id}`, { ...form, price }, { withCredentials: true });
       setServices((current) => current.map((service) => service._id === editing._id ? response.data.service : service));
       setEditing(null); setForm(null);
     } catch (requestError: unknown) {
@@ -96,7 +96,7 @@ export default function MyServicesPage() {
     if (!window.confirm(`Ma hubtaa inaad tirtirayso adeegga ${service.serviceName}?`)) return;
     setDeletingId(service._id); setError("");
     try {
-      await axios.delete(`http://localhost:8000/api/services/${service._id}`, { withCredentials: true });
+      await axios.delete(`/api/services/${service._id}`, { withCredentials: true });
       setServices((current) => current.filter((item) => item._id !== service._id));
     } catch (requestError: unknown) {
       setError(axios.isAxiosError(requestError) ? requestError.response?.data?.message || "Adeegga lama tirtirin." : "Adeegga lama tirtirin.");
@@ -105,7 +105,7 @@ export default function MyServicesPage() {
 
   useEffect(() => {
     axios
-      .get("http://localhost:8000/api/services/my", {
+      .get("/api/services/my", {
         withCredentials: true,
       })
       .then((response) => {

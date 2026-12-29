@@ -23,7 +23,7 @@ export default function CustomerNotificationsPage() {
     setError("");
     try {
       const response = await axios.get<{ notifications: CustomerNotification[] }>(
-        "http://localhost:8000/api/orders/my/notifications",
+        "/api/orders/my/notifications",
         { withCredentials: true }
       );
       setNotifications(response.data.notifications || []);

@@ -31,7 +31,7 @@ export default function EmployeesPage() {
 
   useEffect(() => {
     axios
-      .get("http://localhost:8000/api/employees", {
+      .get("/api/employees", {
         withCredentials: true,
       })
       .then((response) =>
@@ -61,7 +61,7 @@ export default function EmployeesPage() {
 
     try {
       await axios.delete(
-        `http://localhost:8000/api/employees/${employee._id}`,
+        `/api/employees/${employee._id}`,
         { withCredentials: true }
       );
 

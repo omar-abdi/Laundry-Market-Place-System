@@ -38,7 +38,7 @@ export default function LoginPage() {
       }
       // Owner endpoint-ku wuxuu xaqiijiyaa in account-kan leeyahay owner profile firfircoon.
       try {
-        await axios.get("http://localhost:8000/api/owner-dashboard/profile", {
+        await axios.get("/api/owner-dashboard/profile", {
           withCredentials: true,
         });
         router.replace("/owner-dashboard");

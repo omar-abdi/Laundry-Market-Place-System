@@ -41,7 +41,7 @@ export default function OwnerDashboardPage() {
 
   useEffect(() => {
     let active = true;
-    axios.get("http://localhost:8000/api/owner-dashboard/dashboard-summary", { withCredentials: true })
+    axios.get("/api/owner-dashboard/dashboard-summary", { withCredentials: true })
       .then((response) => { if (active) setSummary(response.data); })
       .catch((requestError: unknown) => {
         if (!active) return;
@@ -57,7 +57,7 @@ export default function OwnerDashboardPage() {
     setRefreshing(true);
     setError("");
     try {
-      const response = await axios.get("http://localhost:8000/api/owner-dashboard/dashboard-summary", { withCredentials: true });
+      const response = await axios.get("/api/owner-dashboard/dashboard-summary", { withCredentials: true });
       setSummary(response.data);
     } catch (requestError: unknown) {
       setError(axios.isAxiosError(requestError)

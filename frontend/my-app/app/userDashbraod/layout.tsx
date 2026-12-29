@@ -30,7 +30,7 @@ export default function UserDashboardLayout({
 
     let active = true;
     // Owner kasta User Dashboard-ka ha laga celiyo, inactive owner-na wuu ku jiraa.
-    axios.get<{ isOwner: boolean }>("http://localhost:8000/api/owner-dashboard/role-check", {
+    axios.get<{ isOwner: boolean }>("/api/owner-dashboard/role-check", {
       withCredentials: true,
     }).then((response) => {
       // Haddii account-ku owner yahay, u wareeji Owner Dashboard-ka.
