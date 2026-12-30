@@ -3,6 +3,9 @@ import UserModel from "../userModels/user.ts";
 import bcrypt from "bcryptjs";
 import type { Request, Response } from "express";
 import generateToken from "../utilats/token.ts";
+import OwnerModel from "../ownerModal/owner.ts";
+import LaundryModel from "../laundryModal/laundry.modal.ts";
+import OrderModel from "../OrderModel/order.ts";
 
 // Register User
 
@@ -303,5 +306,36 @@ export const updateUser = async (req: Request, res: Response) => {
       message: "Server error",
       error: error.message,
     });
+  }
+};
+
+export const getAdminDashboardSummary = async (_req: Request, res: Response) => {
+  try {
+    const [totalUsers, activeUsers, totalOwners, activeOwners, totalLaundries, activeLaundries, totalOrders, completedOrders, cancelledOrders, revenue] = await Promise.all([
+      UserModel.countDocuments(),
+      UserModel.countDocuments({ isActive: true }),
+      OwnerModel.countDocuments(),
+      OwnerModel.countDocuments({ status: "active" }),
+      LaundryModel.countDocuments(),
+      LaundryModel.countDocuments({ status: "active" }),
+      OrderModel.countDocuments(),
+      OrderModel.countDocuments({ status: "completed" }),
+      OrderModel.countDocuments({ status: "cancelled" }),
+      OrderModel.aggregate([
+        { $match: { status: "completed", paymentStatus: "paid" } },
+        { $group: { _id: null, total: { $sum: "$totalPrice" } } },
+      ]),
+    ]);
+
+    return res.status(200).json({
+      users: { total: totalUsers, active: activeUsers },
+      owners: { total: totalOwners, active: activeOwners },
+      laundries: { total: totalLaundries, active: activeLaundries },
+      orders: { total: totalOrders, completed: completedOrders, cancelled: cancelledOrders },
+      paidRevenueUsd: revenue[0]?.total ?? 0,
+    });
+  } catch (error) {
+    console.error("Failed to load admin dashboard summary:", error);
+    return res.status(500).json({ message: "Could not load admin dashboard" });
   }
 };

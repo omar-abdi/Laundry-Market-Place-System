@@ -187,6 +187,12 @@ export default function LoginPage() {
               </div>
             </div>
 
+            <div className="-mt-2 text-right">
+              <Link href="/pages/forgot-password" className="text-sm font-semibold text-sky-700 hover:text-indigo-700">
+                Forgot password?
+              </Link>
+            </div>
+
             {error && (
               <div
                 role="alert"

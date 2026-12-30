@@ -12,6 +12,40 @@ import EmployeeModel from "../empolyee.modal/emp.modal.ts";
 const isValidId = (id: unknown): id is string =>
   typeof id === "string" && mongoose.Types.ObjectId.isValid(id);
 
+const isPickupAvailable = (
+  pickupDate: Date,
+  laundry: { pickupDays: number[]; pickupStartTime: string; pickupEndTime: string }
+) => {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Africa/Mogadishu",
+    weekday: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(pickupDate);
+  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  const weekdays: Record<string, number> = {
+    Sun: 0,
+    Mon: 1,
+    Tue: 2,
+    Wed: 3,
+    Thu: 4,
+    Fri: 5,
+    Sat: 6,
+  };
+  const day = weekdays[values.weekday];
+  const requestedMinutes = Number(values.hour) * 60 + Number(values.minute);
+  const pickupDays = laundry.pickupDays?.length ? laundry.pickupDays : [0, 1, 2, 3, 4, 5, 6];
+  const [startHour, startMinute] = (laundry.pickupStartTime || "08:00").split(":").map(Number);
+  const [endHour, endMinute] = (laundry.pickupEndTime || "18:00").split(":").map(Number);
+  const startMinutes = startHour * 60 + startMinute;
+  const endMinutes = endHour * 60 + endMinute;
+
+  return pickupDays.includes(day) &&
+    requestedMinutes >= startMinutes &&
+    requestedMinutes < endMinutes;
+};
+
 // Ka raadi owner firfircoon iyo laundry firfircoon oo isaga u gaar ah.
 const getOwnerLaundry = async (userId: string) => {
   // Owner-ka ku raadi userId-ga ka yimid token-ka login-ka.
@@ -87,9 +121,20 @@ export const createOrder = async (req: Request, res: Response): Promise<void> =>
     }
 
     // Hubi in laundry-ga adeeggan bixiya uu weli firfircoon yahay.
-    const laundry = await LaundryModel.findOne({ _id: service.laundryId, status: "active" }).select("ownerId");
+    const laundry = await LaundryModel.findOne({ _id: service.laundryId, status: "active" })
+      .select("ownerId pickupDays pickupStartTime pickupEndTime");
     if (!laundry) {
       res.status(404).json({ message: "Laundry is not available" });
+      return;
+    }
+    if (!isPickupAvailable(pickupDate, laundry)) {
+      const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+      const openDays = (laundry.pickupDays?.length ? laundry.pickupDays : [0, 1, 2, 3, 4, 5, 6])
+        .map((day) => dayNames[day])
+        .join(", ");
+      res.status(400).json({
+        message: `Pickup is available ${openDays}, ${laundry.pickupStartTime || "08:00"}–${laundry.pickupEndTime || "18:00"} Mogadishu time.`,
+      });
       return;
     }
 
@@ -127,6 +172,9 @@ export const createOrder = async (req: Request, res: Response): Promise<void> =>
       // Isku dhufo qiimaha iyo tirada, kuna koob laba meelood jajab ah.
       totalPrice: Number((service.price * quantity).toFixed(2)),
       scheduledAt: pickupDate,
+      currency: "USD",
+      paymentMethod: "cash",
+      paymentStatus: "unpaid",
       ...(typeof notes === "string" && notes.trim() ? { notes: notes.trim() } : {}),
       // Dalab kasta oo cusub wuxuu ku bilaabmaa xaaladda sugitaanka.
       status: "pending",
@@ -219,6 +267,14 @@ export const updateMyOrder = async (req: Request, res: Response): Promise<void> 
     if (order.status !== "pending") {
       res.status(409).json({ message: "Only pending orders can be cancelled or rescheduled" });
       return;
+    }
+    if (action === "reschedule" && pickupDate) {
+      const laundry = await LaundryModel.findOne({ _id: order.laundryId, status: "active" })
+        .select("pickupDays pickupStartTime pickupEndTime");
+      if (!laundry || !isPickupAvailable(pickupDate, laundry)) {
+        res.status(400).json({ message: "Choose an open pickup day and time in Mogadishu" });
+        return;
+      }
     }
 
     // Haddii la baajinayo, xaaladda u beddel cancelled; haddii kale pickup-ka cusboonaysii.
@@ -408,6 +464,44 @@ export const assignOrderEmployee = async (req: Request, res: Response): Promise<
     res.status(200).json({ message: "Employee assigned to order", order });
   } catch (error) {
     console.error("Failed to assign employee to order:", error);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
+export const markOrderPaid = async (req: Request, res: Response): Promise<void> => {
+  if (!req.userId) {
+    res.status(401).json({ message: "Authentication required" });
+    return;
+  }
+  const orderId = req.params.orderId;
+  if (!isValidId(orderId)) {
+    res.status(400).json({ message: "Invalid order ID" });
+    return;
+  }
+
+  try {
+    const laundry = await getOwnerLaundry(req.userId);
+    if (!laundry) {
+      res.status(403).json({ message: "Active laundry owner access required" });
+      return;
+    }
+    const order = await OrderModel.findOne({ _id: orderId, laundryId: laundry._id });
+    if (!order) {
+      res.status(404).json({ message: "Order not found" });
+      return;
+    }
+    if (!["ready", "completed"].includes(order.status)) {
+      res.status(409).json({ message: "Cash can be marked paid when the order is ready or completed" });
+      return;
+    }
+    if (order.paymentStatus !== "paid") {
+      order.paymentStatus = "paid";
+      order.paymentPaidAt = new Date();
+      await order.save();
+    }
+    res.status(200).json({ message: "Cash payment recorded", order });
+  } catch (error) {
+    console.error("Failed to record order payment:", error);
     res.status(500).json({ message: "Server error" });
   }
 };

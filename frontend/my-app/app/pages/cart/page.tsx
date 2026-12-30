@@ -51,7 +51,7 @@ export default function CartPage() {
     event.preventDefault();
     setError("");
     setSuccess("");
-    const pickupTime = new Date(scheduledAt);
+    const pickupTime = scheduledAt ? new Date(`${scheduledAt}:00+03:00`) : new Date(Number.NaN);
     if (!scheduledAt || Number.isNaN(pickupTime.getTime()) || pickupTime <= new Date()) {
       setError("Fadlan dooro waqti pickup oo mustaqbalka ah.");
       return;
@@ -125,12 +125,12 @@ export default function CartPage() {
                   <div className="p-5">
                     <div className="flex items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{item.laundryName}</p><h2 className="mt-1 text-xl font-bold text-sky-900">{item.serviceName}</h2></div><button type="button" onClick={() => removeFromCart(item.serviceId)} aria-label={`Ka saar ${item.serviceName}`} className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /></button></div>
                     {item.description && <p className="mt-3 border-t border-slate-100 pt-3 text-sm leading-6 text-slate-600">{item.description}</p>}
-                    <div className="mt-4 rounded-xl bg-sky-50 p-4"><p className="text-xs font-semibold uppercase tracking-wide text-sky-700">Qiimaha adeegga</p><p className="mt-1 text-xl font-extrabold text-sky-950">{item.price.toLocaleString("en-US", { maximumFractionDigits: 2 })} <span className="text-sm font-semibold">/ {priceLabels[item.priceType]}</span></p></div>
+                    <div className="mt-4 rounded-xl bg-sky-50 p-4"><p className="text-xs font-semibold uppercase tracking-wide text-sky-700">Qiimaha adeegga</p><p className="mt-1 text-xl font-extrabold text-sky-950">                    {item.price.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 })} <span className="text-sm font-semibold">/ {priceLabels[item.priceType]}</span></p></div>
                   <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-4">
                     <label htmlFor={`quantity-${item.serviceId}`} className="text-sm font-semibold text-slate-700">{item.priceType === "per_kg" ? "Tirada (kg)" : item.priceType === "per_item" ? "Tirada" : "Tirada"}</label>
                     <input id={`quantity-${item.serviceId}`} type="number" min={item.priceType === "fixed" ? 1 : item.priceType === "per_kg" ? 0.1 : 1} step={item.priceType === "per_kg" ? 0.1 : 1} value={item.quantity} disabled={item.priceType === "fixed"} onChange={(event) => { const quantity = event.currentTarget.valueAsNumber; if (Number.isFinite(quantity) && quantity > 0) updateQuantity(item.serviceId, quantity); }} className="w-24 rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-sky-500 disabled:bg-slate-100" />
                   </div>
-                  <p className="mt-3 text-right text-sm font-bold text-sky-900">Wadarta: {(item.price * item.quantity).toLocaleString("en-US", { maximumFractionDigits: 2 })}</p>
+                  <p className="mt-3 text-right text-sm font-bold text-sky-900">Wadarta: {(item.price * item.quantity).toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 })}</p>
                   </div>
                 </article>
               ))}
@@ -141,9 +141,10 @@ export default function CartPage() {
               <h2 className="text-lg font-bold text-sky-900">Xaqiiji dalabka</h2>
               <div><label htmlFor="cart-phone" className="mb-1.5 block text-sm font-semibold text-slate-700">Telefoonka</label><input id="cart-phone" type="tel" required autoComplete="tel" value={phone ?? user?.phone ?? ""} onChange={(event) => setPhone(event.target.value)} className="w-full rounded-xl border border-slate-200 px-3.5 py-3 text-sm outline-none focus:border-sky-500" /></div>
               <div><label htmlFor="cart-address" className="mb-1.5 block text-sm font-semibold text-slate-700">Cinwaanka pickup-ka</label><input id="cart-address" required autoComplete="street-address" value={address ?? user?.address ?? ""} onChange={(event) => setAddress(event.target.value)} className="w-full rounded-xl border border-slate-200 px-3.5 py-3 text-sm outline-none focus:border-sky-500" /></div>
-              <div><label htmlFor="cart-time" className="mb-1.5 block text-sm font-semibold text-slate-700">Waqtiga pickup-ka</label><input id="cart-time" type="datetime-local" required value={scheduledAt} onChange={(event) => setScheduledAt(event.target.value)} className="w-full rounded-xl border border-slate-200 px-3.5 py-3 text-sm outline-none focus:border-sky-500" /></div>
+              <div><label htmlFor="cart-time" className="mb-1.5 block text-sm font-semibold text-slate-700">Waqtiga pickup-ka (Mogadishu, UTC+3)</label><input id="cart-time" type="datetime-local" required value={scheduledAt} onChange={(event) => setScheduledAt(event.target.value)} className="w-full rounded-xl border border-slate-200 px-3.5 py-3 text-sm outline-none focus:border-sky-500" /><p className="mt-1 text-xs text-slate-500">Dooro maalin iyo saacad ku jirta waqtiga pickup-ka ee laundry-ga.</p></div>
               <div><label htmlFor="cart-notes" className="mb-1.5 block text-sm font-semibold text-slate-700">Faahfaahin kale (ikhtiyaari)</label><textarea id="cart-notes" rows={3} maxLength={1000} value={notes} onChange={(event) => setNotes(event.target.value)} className="w-full rounded-xl border border-slate-200 px-3.5 py-3 text-sm outline-none focus:border-sky-500" /></div>
-              <div className="flex justify-between border-t border-slate-100 pt-4"><span className="font-semibold text-slate-600">Wadarta guud</span><span className="text-xl font-extrabold text-sky-900">{total.toLocaleString("en-US", { maximumFractionDigits: 2 })}</span></div>
+              <div className="flex justify-between border-t border-slate-100 pt-4"><span className="font-semibold text-slate-600">Wadarta guud</span><span className="text-xl font-extrabold text-sky-900">{total.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 })}</span></div>
+              <div className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900"><strong>Lacag-bixin:</strong> Cash marka laundry-gu qaado ama kuu keeno.</div>
               {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
               {success && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{success}</p>}
               <button type="submit" disabled={submitting} className="flex w-full items-center justify-center gap-2 rounded-xl bg-sky-900 px-5 py-3.5 text-sm font-bold text-white transition hover:bg-sky-800 disabled:opacity-60">{submitting && <Loader2 className="h-4 w-4 animate-spin" />}{submitting ? "Waa la xaqiijinayaa…" : "Xaqiiji dalabka"}</button>

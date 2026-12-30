@@ -112,11 +112,33 @@ export const updateMyLaundry = async (req: Request, res: Response) => {
       return res.status(404).json({ message: "Laundry not found" });
     }
 
-    const allowedFields = ["laundryName", "phone", "email", "address", "description", "avatar"] as const;
+    const allowedFields = ["laundryName", "phone", "email", "address", "description", "avatar", "pickupStartTime", "pickupEndTime"] as const;
     for (const field of allowedFields) {
       if (req.body[field] !== undefined) {
         laundry.set(field, req.body[field]);
       }
+    }
+    if (req.body.pickupDays !== undefined) {
+      if (
+        !Array.isArray(req.body.pickupDays) ||
+        req.body.pickupDays.length === 0 ||
+        req.body.pickupDays.some((day: unknown) => !Number.isInteger(day) || day < 0 || day > 6)
+      ) {
+        return res.status(400).json({ message: "Choose at least one valid pickup day" });
+      }
+      laundry.set("pickupDays", [...new Set(req.body.pickupDays)]);
+    }
+
+    const pickupStartTime = req.body.pickupStartTime ?? laundry.pickupStartTime;
+    const pickupEndTime = req.body.pickupEndTime ?? laundry.pickupEndTime;
+    if (
+      typeof pickupStartTime !== "string" ||
+      typeof pickupEndTime !== "string" ||
+      !/^([01]\d|2[0-3]):[0-5]\d$/.test(pickupStartTime) ||
+      !/^([01]\d|2[0-3]):[0-5]\d$/.test(pickupEndTime) ||
+      pickupStartTime >= pickupEndTime
+    ) {
+      return res.status(400).json({ message: "Pickup closing time must be after opening time" });
     }
 
     await laundry.save();

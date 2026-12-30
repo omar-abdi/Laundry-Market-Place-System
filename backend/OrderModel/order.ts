@@ -28,6 +28,10 @@ type Order = {
   quantity: number;
   totalPrice: number;
   scheduledAt: Date;
+  currency: "USD";
+  paymentMethod: "cash";
+  paymentStatus: "unpaid" | "paid";
+  paymentPaidAt?: Date;
   notes?: string;
   assignedEmployeeId?: mongoose.Types.ObjectId;
   assignedEmployeeName?: string;
@@ -75,6 +79,10 @@ const orderSchema = new mongoose.Schema<Order>(
        required: true, 
        min: 0 },
     scheduledAt: { type: Date, required: true },
+    currency: { type: String, enum: ["USD"], default: "USD", required: true },
+    paymentMethod: { type: String, enum: ["cash"], default: "cash", required: true },
+    paymentStatus: { type: String, enum: ["unpaid", "paid"], default: "unpaid", required: true },
+    paymentPaidAt: { type: Date },
     notes: { type: String, trim: true, maxlength: 1000 },
     // Kaydi magaca si order-ku u muujiyo cidda loo xilsaaray xitaa haddii employee dambe la tirtiro.
     assignedEmployeeId: { type: mongoose.Schema.Types.ObjectId, ref: "Employee" },

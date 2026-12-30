@@ -1,2 +1,25 @@
 @import "tailwindcss";
 
+@media print {
+  body.printing-receipt * {
+    visibility: hidden !important;
+  }
+
+  body.printing-receipt .selected-receipt,
+  body.printing-receipt .selected-receipt * {
+    visibility: visible !important;
+  }
+
+  body.printing-receipt .selected-receipt {
+    position: absolute !important;
+    inset: 0 auto auto 0;
+    width: 100%;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+
+  body.printing-receipt [data-hide-in-print] {
+    display: none !important;
+  }
+}
+

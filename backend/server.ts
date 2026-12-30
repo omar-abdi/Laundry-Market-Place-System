@@ -11,6 +11,7 @@ import ownerDashboardRoutes from "./ownerRoutes/ownwer.dashbroad.ts"
 import EmployeeRoutes from "./empRoutes/employeeRoutes.ts"
 import serviceRoutes from "./ServiceRoutes/service.ts"
 import orderRoutes from "./OrderRoutes/order.ts"
+import reviewRoutes from "./ReviewRoutes/review.ts"
 import { sendContactEmail } from "./contact.ts"
 dotenv.config()
 const app = express()
@@ -40,6 +41,7 @@ app.use("/api/owner-dashboard", ownerDashboardRoutes)
 app.use("/api/employees", EmployeeRoutes)
 app.use("/api/services", serviceRoutes)
 app.use("/api/orders", orderRoutes)
+app.use("/api/reviews", reviewRoutes)
 // Contact form-ka frontend-ka ayaa endpoint-kan u dira email taageero.
 app.post("/api/contact", sendContactEmail)
 

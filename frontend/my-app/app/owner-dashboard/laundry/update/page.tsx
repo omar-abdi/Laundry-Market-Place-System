@@ -5,8 +5,19 @@ import axios from "axios";
 import Link from "next/link";
 import { ArrowLeft, ImagePlus, Loader2 } from "lucide-react";
 
+const weekdays = [
+  { day: 0, label: "Sunday" },
+  { day: 1, label: "Monday" },
+  { day: 2, label: "Tuesday" },
+  { day: 3, label: "Wednesday" },
+  { day: 4, label: "Thursday" },
+  { day: 5, label: "Friday" },
+  { day: 6, label: "Saturday" },
+];
+
 export default function UpdateLaundryPage() {
   const [laundry, setLaundry] = useState<Record<string, string>>({});
+  const [pickupDays, setPickupDays] = useState<number[]>([0, 1, 2, 3, 4, 5, 6]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
@@ -16,7 +27,13 @@ export default function UpdateLaundryPage() {
 
   useEffect(() => {
     axios.get("/api/owner-dashboard/laundry", { withCredentials: true })
-      .then((response) => setLaundry(response.data.laundry || response.data))
+      .then((response) => {
+        const currentLaundry = response.data.laundry || response.data;
+        setLaundry(currentLaundry);
+        if (Array.isArray(currentLaundry.pickupDays)) {
+          setPickupDays(currentLaundry.pickupDays);
+        }
+      })
       .catch((requestError) => setError(axios.isAxiosError(requestError) ? requestError.response?.data?.message || "Failed to load laundry" : "Something went wrong"))
       .finally(() => setLoading(false));
   }, []);
@@ -80,7 +97,7 @@ export default function UpdateLaundryPage() {
       const formValues = Object.fromEntries(new FormData(event.currentTarget).entries());
       const response = await axios.patch(
         "/api/owner-dashboard/laundry",
-        { ...formValues, avatar: laundry.avatar || "" },
+        { ...formValues, avatar: laundry.avatar || "", pickupDays },
         { withCredentials: true }
       );
       setLaundry(response.data.laundry);
@@ -141,6 +158,34 @@ export default function UpdateLaundryPage() {
             Description
             <textarea name="description" defaultValue={laundry.description || ""} rows={4} className="rounded-xl border border-slate-300 px-3 py-2.5 outline-none focus:border-sky-700" />
           </label>
+          <fieldset className="grid gap-3 rounded-2xl border border-slate-200 p-4 sm:col-span-2">
+            <legend className="px-1 text-sm font-bold text-slate-800">Pickup availability (Mogadishu time)</legend>
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              {weekdays.map(({ day, label }) => (
+                <label key={day} className="flex items-center gap-2 text-sm font-medium text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={pickupDays.includes(day)}
+                    onChange={(event) => setPickupDays((current) => event.target.checked
+                      ? [...current, day].sort((a, b) => a - b)
+                      : current.filter((value) => value !== day))}
+                    className="h-4 w-4 rounded border-slate-300 text-sky-800 focus:ring-sky-700"
+                  />
+                  {label}
+                </label>
+              ))}
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="grid gap-1.5 text-sm font-semibold text-slate-700">
+                Opens at
+                <input name="pickupStartTime" type="time" required defaultValue={laundry.pickupStartTime || "08:00"} className="rounded-xl border border-slate-300 px-3 py-2.5 outline-none focus:border-sky-700" />
+              </label>
+              <label className="grid gap-1.5 text-sm font-semibold text-slate-700">
+                Closes at
+                <input name="pickupEndTime" type="time" required defaultValue={laundry.pickupEndTime || "18:00"} className="rounded-xl border border-slate-300 px-3 py-2.5 outline-none focus:border-sky-700" />
+              </label>
+            </div>
+          </fieldset>
           <button disabled={saving || uploadingAvatar} className="rounded-xl bg-sky-900 px-5 py-3 text-sm font-bold text-white disabled:opacity-60 sm:col-span-2">
             {saving ? "Saving…" : "Save changes"}
           </button>

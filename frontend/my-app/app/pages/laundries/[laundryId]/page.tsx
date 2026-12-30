@@ -24,6 +24,9 @@ type Laundry = {
   address: string;
   description?: string;
   avatar?: string;
+  pickupDays?: number[];
+  pickupStartTime?: string;
+  pickupEndTime?: string;
   ownerId?: {
     fullName: string;
     phone: string;
@@ -44,11 +47,23 @@ type LaundryService = {
   priceType: "per_item" | "per_kg" | "fixed";
 };
 
+type LaundryReview = {
+  _id: string;
+  rating: number;
+  comment: string;
+  createdAt: string;
+  customerId: { username?: string } | string;
+};
+
+type ReviewSummary = { count: number; averageRating: number };
+
 const priceLabels = {
   per_item: "Per Item",
   per_kg: "Per KG",
   fixed: "Fixed Price",
 };
+
+const weekdayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 function LaundryDetailsContent() {
   const { laundryId } = useParams<{ laundryId: string }>();
@@ -66,6 +81,9 @@ function LaundryDetailsContent() {
   const [addedServiceId, setAddedServiceId] = useState("");
   const [isOwner, setIsOwner] = useState(false);
   const [roleChecked, setRoleChecked] = useState(false);
+  const [reviews, setReviews] = useState<LaundryReview[]>([]);
+  const [reviewSummary, setReviewSummary] = useState<ReviewSummary>({ count: 0, averageRating: 0 });
+  const [reviewError, setReviewError] = useState("");
 
   // Hydrate user
   useEffect(() => {
@@ -154,6 +172,25 @@ function LaundryDetailsContent() {
     };
   }, [laundryId]);
 
+  useEffect(() => {
+    if (!laundryId) return;
+    let active = true;
+    axios.get<{ reviews: LaundryReview[]; summary: ReviewSummary }>(`/api/reviews/laundry/${laundryId}`)
+      .then((response) => {
+        if (!active) return;
+        setReviews(response.data.reviews || []);
+        setReviewSummary(response.data.summary || { count: 0, averageRating: 0 });
+      })
+      .catch((requestError: unknown) => {
+        if (active) {
+          setReviewError(axios.isAxiosError(requestError)
+            ? requestError.response?.data?.message || "Qiimaynta lama soo qaadi karin."
+            : "Qiimaynta lama soo qaadi karin.");
+        }
+      });
+    return () => { active = false; };
+  }, [laundryId]);
+
   // Loading
   if (loading) {
     return (
@@ -237,6 +274,9 @@ function LaundryDetailsContent() {
             <p className="mt-5 flex items-start gap-2.5 text-sm text-slate-600">
               <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-sky-900" />
               {laundry.address}
+            </p>
+            <p className="mt-3 text-sm font-semibold text-sky-900">
+              Pickup availability: {(laundry.pickupDays?.length ? laundry.pickupDays : [0, 1, 2, 3, 4, 5, 6]).map((day) => weekdayNames[day]).join(", ")} · {laundry.pickupStartTime || "08:00"}–{laundry.pickupEndTime || "18:00"} (Mogadishu time)
             </p>
           </div>
         </section>
@@ -338,6 +378,40 @@ function LaundryDetailsContent() {
         )}
 
         {/* Laundry services */}
+        <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-sky-900/70">Customer feedback</p>
+              <h2 className="mt-2 text-2xl font-extrabold text-sky-900">Reviews</h2>
+            </div>
+            <p className="text-sm font-semibold text-slate-600">
+              {reviewSummary.count
+                ? `${reviewSummary.averageRating.toFixed(1)} / 5 · ${reviewSummary.count} review${reviewSummary.count === 1 ? "" : "s"}`
+                : "No reviews yet"}
+            </p>
+          </div>
+          {reviewError ? (
+            <p role="alert" className="mt-4 text-sm text-red-700">{reviewError}</p>
+          ) : reviews.length > 0 ? (
+            <ul className="mt-5 grid gap-3 sm:grid-cols-2">
+              {reviews.map((review) => {
+                const reviewer = typeof review.customerId === "object" ? review.customerId.username : "Customer";
+                return (
+                  <li key={review._id} className="rounded-2xl bg-slate-50 p-4">
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="font-bold text-slate-900">{reviewer || "Customer"}</p>
+                      <p className="font-bold text-amber-700" aria-label={`${review.rating} out of 5 stars`}>{"★".repeat(review.rating)}{"☆".repeat(5 - review.rating)}</p>
+                    </div>
+                    {review.comment && <p className="mt-2 text-sm leading-6 text-slate-600">{review.comment}</p>}
+                    <time className="mt-2 block text-xs text-slate-400">{new Date(review.createdAt).toLocaleDateString()}</time>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : !reviewError && <p className="mt-4 text-sm text-slate-500">Qiimayn la heli karo weli ma jirto.</p>}
+        </section>
+
+        {/* Laundry services */}
         <section>
 
           <div className="mb-5">
@@ -399,6 +473,8 @@ function LaundryDetailsContent() {
 
                       <span className="text-xl font-extrabold text-sky-900">
                         {service.price.toLocaleString("en-US", {
+                          style: "currency",
+                          currency: "USD",
                           maximumFractionDigits: 2,
                         })}
                       </span>

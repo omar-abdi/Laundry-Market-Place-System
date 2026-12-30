@@ -8,6 +8,9 @@ type Laundry = {
   address: string;
   description?: string;
   avatar?: string;
+  pickupDays: number[];
+  pickupStartTime: string;
+  pickupEndTime: string;
   status: "active" | "inactive";
 };
 
@@ -54,6 +57,23 @@ const laundrySchema = new mongoose.Schema<Laundry>(
     avatar: {
       type: String,
       trim: true,
+    },
+
+    pickupDays: {
+      type: [{ type: Number, min: 0, max: 6 }],
+      default: [0, 1, 2, 3, 4, 5, 6],
+    },
+
+    pickupStartTime: {
+      type: String,
+      default: "08:00",
+      match: /^([01]\d|2[0-3]):[0-5]\d$/,
+    },
+
+    pickupEndTime: {
+      type: String,
+      default: "18:00",
+      match: /^([01]\d|2[0-3]):[0-5]\d$/,
     },
 
     status: {

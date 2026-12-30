@@ -10,6 +10,8 @@ type User = {
   isAdmin: boolean;
   isActive: boolean;
   avatar?: string;
+  passwordResetToken?: string;
+  passwordResetExpiresAt?: Date;
 };
 
 const userSchema = new mongoose.Schema<User>(
@@ -61,6 +63,16 @@ const userSchema = new mongoose.Schema<User>(
     avatar: {
       type: String,
       trim: true,
+    },
+
+    passwordResetToken: {
+      type: String,
+      select: false,
+    },
+
+    passwordResetExpiresAt: {
+      type: Date,
+      select: false,
     },
   },
   {

@@ -7,6 +7,13 @@ import { Bell, Building2, ClipboardList, Plus, Shirt, UserRound, Users } from "l
 import { useUserStore } from "@/app/userStore/user";
 
 type OrderNotification = { _id: string; title: string; message: string; createdAt: string };
+type AdminSummary = {
+  users: { total: number; active: number };
+  owners: { total: number; active: number };
+  laundries: { total: number; active: number };
+  orders: { total: number; completed: number; cancelled: number };
+  paidRevenueUsd: number;
+};
 
 const adminCards = [
   { title: "Users", description: "Raadi users-ka, eeg account-yadooda iyo status-kooda.", href: "/userDashbraod/users/all", icon: Users, action: "Maamul users" },
@@ -21,6 +28,8 @@ export default function UserDashboardPage() {
   const user = useUserStore((state) => state.user);
   const hasHydrated = useUserStore((state) => state.hasHydrated);
   const [notifications, setNotifications] = useState<OrderNotification[]>([]);
+  const [adminSummary, setAdminSummary] = useState<AdminSummary | null>(null);
+  const [adminSummaryError, setAdminSummaryError] = useState("");
   const isAdmin = user?.isAdmin === true;
   const cards = isAdmin ? adminCards : [
     { title: "My Orders", description: "La soco dalabyada, pickup-ka iyo status-ka.", href: "/userDashbraod/orders", icon: ClipboardList, action: "Eeg dalabyada" },
@@ -39,6 +48,21 @@ export default function UserDashboardPage() {
     }).catch(() => {
       if (active) setNotifications([]);
     });
+    return () => { active = false; };
+  }, [hasHydrated, isAdmin]);
+
+  useEffect(() => {
+    if (!hasHydrated || !isAdmin) return;
+    let active = true;
+    axios.get<AdminSummary>("/api/users/admin/dashboard", { withCredentials: true })
+      .then((response) => { if (active) setAdminSummary(response.data); })
+      .catch((requestError: unknown) => {
+        if (active) {
+          setAdminSummaryError(axios.isAxiosError(requestError)
+            ? requestError.response?.data?.message || "Admin summary lama la soo qaadi karin."
+            : "Admin summary lama la soo qaadi karin.");
+        }
+      });
     return () => { active = false; };
   }, [hasHydrated, isAdmin]);
 
@@ -61,6 +85,23 @@ export default function UserDashboardPage() {
               </li>
             ))}
           </ul>
+        </section>
+      )}
+      {isAdmin && adminSummaryError && <p role="alert" className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{adminSummaryError}</p>}
+      {isAdmin && adminSummary && (
+        <section aria-label="Marketplace overview" className="mb-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+          {[
+            { label: "Users", value: `${adminSummary.users.active} active / ${adminSummary.users.total}` },
+            { label: "Owners", value: `${adminSummary.owners.active} active / ${adminSummary.owners.total}` },
+            { label: "Laundries", value: `${adminSummary.laundries.active} active / ${adminSummary.laundries.total}` },
+            { label: "Orders", value: `${adminSummary.orders.total} total · ${adminSummary.orders.completed} done` },
+            { label: "Payments collected", value: adminSummary.paidRevenueUsd.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 }) },
+          ].map(({ label, value }) => (
+            <article key={label} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <p className="text-sm font-semibold text-slate-500">{label}</p>
+              <p className="mt-2 text-lg font-extrabold text-slate-900">{value}</p>
+            </article>
+          ))}
         </section>
       )}
       <section className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">

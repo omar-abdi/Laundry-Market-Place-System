@@ -81,7 +81,7 @@ export const getLaundryById = async (req: Request, res: Response) => {
       status: "active",
     })
       .select(
-        "laundryName phone email address description avatar status createdAt ownerId"
+        "laundryName phone email address description avatar status createdAt ownerId pickupDays pickupStartTime pickupEndTime"
       )
       .populate({
         path: "ownerId",

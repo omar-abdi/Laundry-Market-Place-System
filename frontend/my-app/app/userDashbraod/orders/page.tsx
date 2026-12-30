@@ -4,7 +4,7 @@
 import axios from "axios";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
   Loader2,
   PackageCheck,
@@ -32,6 +32,10 @@ type CustomerOrder = {
   priceType: "per_item" | "per_kg" | "fixed";
   quantity: number;
   totalPrice: number;
+  currency?: "USD";
+  paymentMethod?: "cash";
+  paymentStatus?: "unpaid" | "paid";
+  paymentPaidAt?: string;
   scheduledAt: string;
   createdAt: string;
   status:
@@ -47,6 +51,7 @@ type CustomerOrder = {
 };
 
 type OrderNotification = { _id: string; title: string; message: string; createdAt: string; readAt?: string };
+type CustomerReview = { orderId: string };
 
 const statusStyle: Record<
   CustomerOrder["status"],
@@ -194,18 +199,24 @@ export default function MyOrdersPage() {
   const [actionBusyId, setActionBusyId] = useState("");
   const [rescheduleOrder, setRescheduleOrder] = useState<CustomerOrder | null>(null);
   const [newPickup, setNewPickup] = useState("");
+  const [reviewedOrderIds, setReviewedOrderIds] = useState<string[]>([]);
+  const [reviewingOrderId, setReviewingOrderId] = useState("");
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState("");
+  const [reviewError, setReviewError] = useState("");
+  const [reviewBusy, setReviewBusy] = useState(false);
 
   function toLocalDateTimeValue(value: string) {
     const date = new Date(value);
-    const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
-    return localDate.toISOString().slice(0, 16);
+    return new Date(date.getTime() + 3 * 60 * 60 * 1000).toISOString().slice(0, 16);
   }
 
   async function changeOrder(order: CustomerOrder, action: "cancel" | "reschedule", scheduledAt?: string) {
     if (action === "cancel" && !window.confirm("Ma hubtaa inaad baajinayso dalabkan?")) return;
     setActionBusyId(order._id); setActionError("");
     try {
-      const response = await axios.patch<{ order: CustomerOrder }>(`/api/orders/${order._id}/customer`, { action, ...(scheduledAt ? { scheduledAt: new Date(scheduledAt).toISOString() } : {}) }, { withCredentials: true });
+      const pickupDate = scheduledAt ? new Date(`${scheduledAt}:00+03:00`).toISOString() : undefined;
+      const response = await axios.patch<{ order: CustomerOrder }>(`/api/orders/${order._id}/customer`, { action, ...(pickupDate ? { scheduledAt: pickupDate } : {}) }, { withCredentials: true });
       setOrders((current) => current.map((item) => item._id === order._id ? response.data.order : item));
       setRescheduleOrder(null); setNewPickup("");
     } catch (requestError: unknown) {
@@ -213,18 +224,54 @@ export default function MyOrdersPage() {
     } finally { setActionBusyId(""); }
   }
 
+  async function submitReview(event: FormEvent<HTMLFormElement>, orderId: string) {
+    event.preventDefault();
+    setReviewBusy(true);
+    setReviewError("");
+    try {
+      await axios.post("/api/reviews", {
+        orderId,
+        rating: reviewRating,
+        comment: reviewComment.trim(),
+      }, { withCredentials: true });
+      setReviewedOrderIds((current) => [...current, orderId]);
+      setReviewingOrderId("");
+      setReviewComment("");
+    } catch (requestError: unknown) {
+      setReviewError(axios.isAxiosError(requestError)
+        ? requestError.response?.data?.message || "Qiimaynta lama dirin."
+        : "Qiimaynta lama dirin.");
+    } finally {
+      setReviewBusy(false);
+    }
+  }
+
+  function printReceipt(orderId: string) {
+    const receipt = document.getElementById(`order-${orderId}`);
+    if (!receipt) return;
+    const cleanup = () => {
+      document.body.classList.remove("printing-receipt");
+      receipt.classList.remove("selected-receipt");
+    };
+    document.body.classList.add("printing-receipt");
+    receipt.classList.add("selected-receipt");
+    window.addEventListener("afterprint", cleanup, { once: true });
+    window.print();
+  }
+
   useEffect(() => {
     let isCurrent = true;
 
     async function loadOrders() {
       try {
-        const response = await axios.get<{ orders: CustomerOrder[] }>(
-          "/api/orders/my",
-          { withCredentials: true }
-        );
+        const [response, reviewResponse] = await Promise.all([
+          axios.get<{ orders: CustomerOrder[] }>("/api/orders/my", { withCredentials: true }),
+          axios.get<{ reviews: CustomerReview[] }>("/api/reviews/my", { withCredentials: true }),
+        ]);
 
         if (isCurrent) {
           setOrders(response.data.orders || []);
+          setReviewedOrderIds((reviewResponse.data.reviews || []).map((review) => review.orderId));
         }
 
         // Ogeysiisyadu waa qayb dheeraad ah; haddii ay fashilmaan, orders-ka weli waa la muujiyaa.
@@ -276,10 +323,6 @@ export default function MyOrdersPage() {
   const completedOrders = orders.filter(
     (order) => order.status === "completed"
   ).length;
-
-  const totalSpent = orders
-    .filter((order) => order.status !== "cancelled")
-    .reduce((total, order) => total + order.totalPrice, 0);
 
   return (
     <main className="min-h-screen bg-slate-50/80 px-4 py-7 sm:px-6 lg:px-8">
@@ -448,6 +491,7 @@ export default function MyOrdersPage() {
                   return (
                     <article
                       key={order._id}
+                      id={`order-${order._id}`}
                       className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md"
                     >
                       {/* Order top section */}
@@ -482,6 +526,8 @@ export default function MyOrdersPage() {
                             </p>
                             <p className="text-2xl font-extrabold tracking-tight text-slate-900">
                               {order.totalPrice.toLocaleString("en-US", {
+                                style: "currency",
+                                currency: "USD",
                                 maximumFractionDigits: 2,
                               })}
                             </p>
@@ -495,6 +541,18 @@ export default function MyOrdersPage() {
                         <OrderProgress status={order.status} />
                         {order.status === "pending" && <div className="mt-5 flex flex-wrap gap-2"><button type="button" onClick={() => { setRescheduleOrder(order); setNewPickup(toLocalDateTimeValue(order.scheduledAt)); setActionError(""); }} disabled={actionBusyId === order._id} className="inline-flex items-center gap-2 rounded-xl border border-blue-200 px-4 py-2.5 text-sm font-semibold text-blue-800 hover:bg-blue-50 disabled:opacity-50"><CalendarClock className="h-4 w-4" /> Beddel pickup-ka</button><button type="button" onClick={() => void changeOrder(order, "cancel")} disabled={actionBusyId === order._id} className="inline-flex items-center gap-2 rounded-xl border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"><Ban className="h-4 w-4" /> Baaji dalabka</button></div>}
                         {actionError && <p role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{actionError}</p>}
+                        <section aria-label={`Receipt for order ${order._id}`} className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4">
+                          <div className="flex flex-wrap items-start justify-between gap-3">
+                            <div>
+                              <p className="text-xs font-bold uppercase tracking-wide text-amber-800">Order receipt</p>
+                              <p className="mt-1 text-sm font-semibold text-amber-950">Receipt #{order._id}</p>
+                              <p className="mt-1 text-sm text-amber-900">Amount: {order.totalPrice.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 })}</p>
+                              <p className="mt-1 text-sm text-amber-900">Cash on pickup/delivery · {order.paymentStatus === "paid" ? "Paid" : "Payment due"}</p>
+                              {order.paymentPaidAt && <p className="mt-1 text-xs text-amber-800">Paid {formatDateTime(order.paymentPaidAt)}</p>}
+                            </div>
+                            <button type="button" data-hide-in-print onClick={() => printReceipt(order._id)} className="rounded-lg border border-amber-300 bg-white px-3 py-2 text-sm font-bold text-amber-950 hover:bg-amber-100">Print receipt</button>
+                          </div>
+                        </section>
 
                         {/* Order details */}
                         <div className="mt-7 grid gap-5 border-t border-slate-100 pt-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -584,6 +642,28 @@ export default function MyOrdersPage() {
                               {order.notes}
                             </p>
                           </div>
+                        )}
+                        {order.status === "completed" && (
+                          <section className="mt-5 border-t border-slate-100 pt-5">
+                            {reviewedOrderIds.includes(order._id) ? (
+                              <p className="text-sm font-semibold text-emerald-700">Waad qiimaysay adeeggan. Mahadsanid!</p>
+                            ) : reviewingOrderId === order._id ? (
+                              <form onSubmit={(event) => void submitReview(event, order._id)} className="grid gap-3 rounded-xl border border-blue-100 bg-blue-50/50 p-4 sm:grid-cols-[140px_1fr_auto]">
+                                <label className="text-sm font-semibold text-slate-700">Rating
+                                  <select value={reviewRating} onChange={(event) => setReviewRating(Number(event.target.value))} className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3 py-2">
+                                    {[5, 4, 3, 2, 1].map((rating) => <option key={rating} value={rating}>{rating} / 5</option>)}
+                                  </select>
+                                </label>
+                                <label className="text-sm font-semibold text-slate-700">Review (optional)
+                                  <input maxLength={1000} value={reviewComment} onChange={(event) => setReviewComment(event.target.value)} className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3 py-2" />
+                                </label>
+                                <button type="submit" disabled={reviewBusy} className="self-end rounded-lg bg-blue-700 px-4 py-2 font-bold text-white disabled:opacity-60">{reviewBusy ? "Sending…" : "Submit review"}</button>
+                                {reviewError && <p role="alert" className="text-sm text-red-700 sm:col-span-3">{reviewError}</p>}
+                              </form>
+                            ) : (
+                              <button type="button" onClick={() => { setReviewingOrderId(order._id); setReviewError(""); }} className="rounded-xl border border-blue-200 px-4 py-2.5 text-sm font-bold text-blue-800 hover:bg-blue-50">Rate this laundry</button>
+                            )}
+                          </section>
                         )}
 
                       </div>

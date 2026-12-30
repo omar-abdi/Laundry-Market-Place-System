@@ -1,70 +1,50 @@
-# Laundry Marketplace — Feature Checklist
+# Laundry Marketplace — Feature Status
 
-## Heerka hadda
+## Jira
 
-Nidaamku waa MVP shaqaynaya oo leh user, owner, service iyo order flows. Checklist-kan wuxuu kala saaraya waxyaabaha jira, kuwa muhiimka ah ee la dhisayo ka hor iibka, iyo horumarinta dambe. Tiradu waa qiyaas shaqo, ma aha tirada bogagga.
+### User
 
-## User
+- Signup, login, logout, profile view/edit, and password reset by email.
+- Laundry/service browsing, cart, and order placement.
+- Pickup dates/times are checked against each laundry's pickup days and hours (Africa/Mogadishu time).
+- Customers can reschedule or cancel pending orders and receive order status notifications.
+- Cash-on-pickup/delivery orders use USD, show an order receipt, and expose payment status.
+- Customers can review a laundry after a completed order; one review is allowed per order.
 
-**Jira:** signup/login/logout; profile xog akhris ah; laundry iyo services browsing; service doorasho iyo order samayn; My Orders iyo order status viewing.
+### Owner
 
-**Dhiman — 6 feature:**
+- Laundry/profile, service, and employee management (including employee editing).
+- Order queue with status and text filtering; owners can update order status and assign employees.
+- Owners can set pickup weekdays and opening/closing times.
+- Owners can record cash as paid once an order is ready or completed.
 
-1. **Profile edit** — user-ku ha beddeli karo username/name, phone iyo address.
-2. **Password reset/change** — user-ku ha soo ceshan karo ama beddeli karo password-ka.
-3. **Order cancellation** — user-ku ha baajin karo order pending ah, iyadoo backend-ku xaqiijinayo xeerkaas.
-4. **Order notifications** — user-ku ha helo ogeysiin marka owner-ku status-ka beddelo.
-5. **Payment and receipt** — payment method iyo rasiid ha lagu daro marka habka lacag-bixinta la go'aamiyo.
-6. **Laundry reviews/ratings** — user-ku ha qiimeyn karo adeeg uu isticmaalay.
+### Admin
 
-## Owner
+- Dashboard summary for users, owners, laundries, orders, and collected payments.
+- Existing user, owner, and laundry lists support status management; admin can register owners and laundries.
+- Existing user management includes account editing and status controls.
 
-**Jira:** profile/laundry management; owner-ku wuxuu cusboonaysiin karaa xogta laundry-giisa (magac, telefoon, email, cinwaan, sawir iyo sharaxaad); adeegyo samayn, beddelid iyo tirtirid; shaqaale ku darid/aragid/tirtirid; order queue, customer contact details iyo status updates; backend dashboard-summary counts.
+## Remaining work
 
-**Dhiman — 5 feature:**
+### Marketplace
 
-1. **Order filtering/search** — ku kala shaandhee status, pickup date iyo macmiil.
-2. **Pickup/delivery schedule** — owner-ku ha dejiyo saacadaha iyo waqtiyada la heli karo.
-3. **Employee editing** — shaqaale xogtiisa/status-kiisa ha la cusboonaysiin karo.
-4. **Revenue and payouts** — dakhli, commission iyo lacag owner-ka loo wareejiyo marka payment la hirgeliyo.
-5. **Order history/reporting** — warbixin taariikheed iyo dhammeystir ku salaysan orders-ka.
+- Add an admin order-oversight and dispute workflow.
+- Add explicit pending-approval states for new owner/laundry applications; current admin controls activate or deactivate existing records.
+- Decide whether to add online/mobile-money payments; current checkout is cash-only.
+- Add configurable marketplace commission and refund/cancellation policy.
+- Add an audit log for admin/owner changes.
+- Add pickup-date filtering and downloadable order/revenue reports for owners.
+- Add Privacy Policy and Terms pages.
 
-## Admin
+### Operations and release
 
-**Jira:** backend routes qaar oo loogu talagalay users, owners iyo laundries; user list/detail UI ayaa jira.
+- Run security review and end-to-end production smoke tests.
+- Configure and verify the Resend sender/domain for password-reset emails.
+- Set up database backups, error logging, and service monitoring.
+- Deployment is complete; verify production environment variables and the live user/order flows after each release.
 
-**Dhiman — 7 feature:**
+## Notes
 
-1. **Admin dashboard** — tirooyinka users, owners, laundries iyo orders.
-2. **User management dhammeystiran** — edit, deactivate/activate iyo delete UI/API ammaan ah.
-3. **Owner management UI** — owner diiwaangelin, ansixin iyo xannibid.
-4. **Laundry management UI** — laundry ansixin, edit, active/inactive iyo verification.
-5. **Order oversight** — admin ha arko orders-ka oo dhan, kana caawiyo muran/cancellation.
-6. **Marketplace settings** — commission iyo xeerarka platform-ka.
-7. **Audit log** — diiwaan geli isbeddellada muhiimka ah ee admin/owner.
-
-## Waxyaabaha guud ee suuqa ka hor
-
-**Dhiman — 6 hawlood:**
-
-1. **Lacagta iyo payment method-ka** — go'aami currency-ga iyo habka lacag-bixinta; ku muuji qiimaha si cad.
-2. **Deployment** — beddel localhost API URLs, diyaari production backend/frontend, domain iyo HTTPS.
-3. **Security review** — hubi permissions, cookie settings, rate limits iyo xogta macmiilka.
-4. **End-to-end QA** — signup → login → service → order → owner status → user tracking; ku tijaabi desktop/mobile.
-5. **Operations** — database backup, error logging iyo monitoring.
-6. **Trust/legal pages** — Privacy Policy, Terms, cancellation/refund policy iyo contact/support.
-
-## Tirada iyo mudnaanta
-
-- User: **6 feature** oo dhiman.
-- Owner: **5 feature** oo dhiman.
-- Admin: **7 feature** oo dhiman.
-- Hawlaha guud ee release-ka: **6**.
-- Wadar checklist: **24 qodob**; owner summary-ga iyo ogeysiisyada dalabka waa la hirgeliyay. Reviews, audit log iyo warbixinno qaarkood waxaa lagu dari karaa release dambe.
-
-### Ka hor inta aan macaamiil lacag ku bixin
-
-1. Go'aami currency, payment method, commission iyo cancellation/refund policy.
-2. Dhammeystir admin-ka: users, owners, laundries iyo orders.
-3. Dhammaystir pickup/delivery scheduling.
-4. Samee security review, end-to-end QA, backup iyo production deployment.
+- The payment method selected for this release is cash on pickup/delivery, with prices in USD. No card or mobile-money processor is connected.
+- Password reset requires `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, and `FRONTEND_URL` in the backend environment.
+- Pickup windows are configured in Mogadishu time; the backend also enforces them for new orders and reschedules.

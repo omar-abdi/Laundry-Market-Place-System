@@ -34,6 +34,10 @@ type OwnerOrder = {
   priceType: "per_item" | "per_kg" | "fixed";
   quantity: number;
   totalPrice: number;
+  currency?: "USD";
+  paymentMethod?: "cash";
+  paymentStatus?: "unpaid" | "paid";
+  paymentPaidAt?: string;
   scheduledAt: string;
   createdAt: string;
   notes?: string;
@@ -125,6 +129,8 @@ const formatDate = (value: string) => {
 
 const formatAmount = (amount: number) =>
   amount.toLocaleString("en-US", {
+    style: "currency",
+    currency: "USD",
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
   });
@@ -134,6 +140,7 @@ export default function OwnerOrdersPage() {
   const [loading, setLoading] = useState(true);
   const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
   const [assigningOrderId, setAssigningOrderId] = useState<string | null>(null);
+  const [payingOrderId, setPayingOrderId] = useState<string | null>(null);
   const [employees, setEmployees] = useState<EmployeeOption[]>([]);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
@@ -219,6 +226,25 @@ export default function OwnerOrdersPage() {
       );
     } finally {
       setUpdatingOrderId(null);
+    }
+  }
+
+  async function markCashPaid(orderId: string) {
+    setPayingOrderId(orderId);
+    setError("");
+    try {
+      const response = await axios.patch<{ order: OwnerOrder }>(
+        `/api/orders/${orderId}/payment`,
+        {},
+        { withCredentials: true }
+      );
+      setOrders((current) => current.map((order) => order._id === orderId ? response.data.order : order));
+    } catch (requestError: unknown) {
+      setError(axios.isAxiosError(requestError)
+        ? requestError.response?.data?.message || "Lacag-bixinta lama diiwaangelin."
+        : "Lacag-bixinta lama diiwaangelin.");
+    } finally {
+      setPayingOrderId(null);
     }
   }
 
@@ -616,6 +642,15 @@ export default function OwnerOrdersPage() {
                             <span className="text-right font-semibold text-slate-800">
                               {formatDate(order.createdAt)}
                             </span>
+                          </div>
+                          <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">
+                            <p className="font-bold text-amber-950">Cash · USD</p>
+                            <p className="mt-1 text-amber-800">Payment: {order.paymentStatus === "paid" ? "Paid" : "Due"}</p>
+                            {(order.status === "ready" || order.status === "completed") && order.paymentStatus !== "paid" && (
+                              <button type="button" onClick={() => void markCashPaid(order._id)} disabled={payingOrderId === order._id} className="mt-3 w-full rounded-lg bg-amber-900 px-3 py-2 font-bold text-white disabled:opacity-60">
+                                {payingOrderId === order._id ? "Saving…" : "Mark cash as paid"}
+                              </button>
+                            )}
                           </div>
                         </div>
                       </div>

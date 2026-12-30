@@ -5,6 +5,7 @@ import {
   assignOrderEmployee,
   getLaundryOrders,
   getMyOrders,
+  markOrderPaid,
   updateMyOrder,
   updateOrderStatus,
 } from "../OrderController/order.ts";
@@ -20,5 +21,6 @@ router.patch("/:orderId/customer", authMiddleware, updateMyOrder);
 router.get("/owner", authMiddleware, getLaundryOrders);
 router.patch("/:orderId/status", authMiddleware, updateOrderStatus);
 router.patch("/:orderId/employee", authMiddleware, assignOrderEmployee);
+router.patch("/:orderId/payment", authMiddleware, markOrderPaid);
 
 export default router;
